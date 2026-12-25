@@ -1,0 +1,846 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>CAN Driver Manual — FlexCAN trên S32K344</title>
+<style>
+  :root {
+    --bg: #ffffff; --fg: #1f2328; --muted: #59636e; --line: #d1d9e0;
+    --code-bg: #f6f8fa; --accent: #0969da;
+    --rm: #1a7f37; --gen: #9a6700; --des: #0969da; --unv: #cf222e;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --bg: #0d1117; --fg: #e6edf3; --muted: #9198a1; --line: #30363d;
+      --code-bg: #161b22; --accent: #4493f8;
+      --rm: #3fb950; --gen: #d29922; --des: #4493f8; --unv: #f85149;
+    }
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--fg);
+         font: 16px/1.65 system-ui, "Segoe UI", sans-serif; }
+  .wrap { max-width: 900px; margin: 0 auto; padding: 32px 20px 80px; }
+  h1 { font-size: 1.9rem; margin: 0 0 4px; }
+  h2 { font-size: 1.35rem; margin: 2.4em 0 .6em; padding-bottom: .3em; border-bottom: 1px solid var(--line); }
+  h3 { font-size: 1.1rem; margin: 1.8em 0 .5em; }
+  p, li { max-width: 72ch; }
+  .sub { color: var(--muted); margin: 0 0 24px; }
+  code, pre { font-family: Consolas, "Cascadia Mono", monospace; font-size: .9em; }
+  code { background: var(--code-bg); padding: .1em .35em; border-radius: 4px; }
+  pre { background: var(--code-bg); padding: 14px 16px; border-radius: 8px; overflow-x: auto;
+        border: 1px solid var(--line); line-height: 1.5; }
+  pre code { background: none; padding: 0; }
+  table { border-collapse: collapse; width: 100%; margin: 12px 0 20px; font-size: .93rem; }
+  th, td { border: 1px solid var(--line); padding: 7px 10px; text-align: left; vertical-align: top; }
+  th { background: var(--code-bg); }
+  .tag { display: inline-block; font-size: .72rem; font-weight: 600; padding: 1px 8px; border-radius: 10px;
+         border: 1px solid currentColor; white-space: nowrap; vertical-align: baseline; }
+  .rm  { color: var(--rm); }  .gen { color: var(--gen); }
+  .des { color: var(--des); } .unv { color: var(--unv); }
+  .legend { display: flex; flex-wrap: wrap; gap: 10px 18px; padding: 12px 14px; border: 1px solid var(--line);
+            border-radius: 8px; margin-bottom: 20px; font-size: .9rem; }
+  .toc { border: 1px solid var(--line); border-radius: 8px; padding: 6px 18px 6px 36px; }
+  .status { font-size: .78rem; color: var(--muted); }
+  .done { color: var(--rm); font-weight: 600; }
+  .callout { border-left: 4px solid var(--accent); background: var(--code-bg); padding: 10px 16px; border-radius: 0 8px 8px 0; margin: 16px 0; }
+  .callout.warn { border-left-color: var(--unv); }
+  .steps { list-style: none; counter-reset: s; padding: 0; margin: 14px 0; }
+  .steps > li { counter-increment: s; position: relative; border: 1px solid var(--line); border-radius: 8px;
+                padding: 12px 16px 12px 52px; margin: 0 0 10px; max-width: none; }
+  .steps > li::before { content: counter(s); position: absolute; left: 14px; top: 12px; width: 26px; height: 26px;
+                        border-radius: 50%; background: var(--accent); color: #fff; text-align: center; line-height: 26px; font-weight: 700; font-size: .85rem; }
+  .steps .why { color: var(--muted); display: block; margin-top: 4px; }
+  details { border: 1px solid var(--line); border-radius: 8px; padding: 8px 14px; margin: 8px 0; }
+  summary { cursor: pointer; font-weight: 600; }
+  .mb { display: grid; grid-template-columns: 90px 1fr 1fr; gap: 0; border: 1px solid var(--line); margin: 10px 0 18px; font-size: .88rem; }
+  .mb div { padding: 6px 10px; border-bottom: 1px solid var(--line); border-right: 1px solid var(--line); }
+  .mb .h { background: var(--code-bg); font-weight: 600; }
+
+  .fc { margin: 14px 0 22px; overflow-x: auto; }
+  .fc svg { width: 100%; max-width: 770px; height: auto; display: block; }
+  .fc-text { fill: var(--fg); font: 13px system-ui, "Segoe UI", sans-serif; }
+  .fc-lbl { fill: var(--muted); font: 11.5px system-ui, "Segoe UI", sans-serif; }
+  .fc-glabel { fill: var(--muted); font: 12px system-ui, "Segoe UI", sans-serif; font-style: italic; }
+  .fc-proc { fill: var(--code-bg); stroke: var(--line); stroke-width: 1.2; }
+  .fc-dec { fill: var(--bg); stroke: var(--accent); stroke-width: 1.5; }
+  .fc-term { fill: var(--code-bg); stroke: var(--muted); stroke-width: 1.5; }
+  .fc-term.fc-ok { stroke: var(--rm); }
+  .fc-side { fill: var(--code-bg); stroke: var(--line); stroke-width: 1.2; }
+  .fc-side.fc-err { stroke: var(--unv); }
+  .fc-side.fc-ok { stroke: var(--rm); }
+  .fc-side.fc-neutral { stroke: var(--gen); }
+  .fc-group { fill: none; stroke: var(--line); stroke-width: 1.2; stroke-dasharray: 6 4; }
+  .fc-arrow { stroke: var(--muted); stroke-width: 1.4; }
+  .fc-ah { fill: var(--muted); }
+
+  .tabs { position: sticky; top: 0; z-index: 5; display: flex; flex-wrap: wrap; gap: 4px; background: var(--bg);
+          padding: 8px 0 0; margin: 26px 0 0; border-bottom: 2px solid var(--line); }
+  .tabs button { font: inherit; font-size: .95rem; cursor: pointer; color: var(--muted); background: none;
+                 border: 1px solid transparent; border-bottom: none; padding: 8px 16px; border-radius: 8px 8px 0 0; margin-bottom: -2px; }
+  .tabs button:hover { color: var(--fg); background: var(--code-bg); }
+  .tabs button.active { color: var(--fg); font-weight: 600; background: var(--bg); border-color: var(--line);
+                        border-bottom: 2px solid var(--bg); }
+  [id] { scroll-margin-top: 70px; }
+  .panel { display: none; }
+  .panel.active { display: block; }
+  @media print { .tabs { display: none; } .panel { display: block !important; } }
+</style>
+</head>
+<body>
+<div class="wrap">
+
+<h1>CAN Driver Manual</h1>
+<p class="sub">FlexCAN trên NXP S32K344 · register-level · C · tài liệu tra cứu cho người viết driver (không phải bài giảng)</p>
+
+<div class="legend">
+  <span><span class="tag rm">Đã xác minh</span> từ tài liệu (ghi rõ nguồn)</span>
+  <span><span class="tag gen">Kiến thức chung</span> về protocol / Cortex-M</span>
+  <span><span class="tag des">Quyết định thiết kế</span> do ta chốt</span>
+  <span><span class="tag unv">Chưa xác minh</span></span>
+</div>
+
+<p>Nguồn chính: S32K3xx Reference Manual Rev. 11, chương 73 (FlexCAN), bản trích trong <code>docs/01_CAN_FlexCAN.md</code>.
+Mỗi hàm được trình bày theo cùng một khung: <b>Trách nhiệm → Thiết kế → Lưu đồ → Thanh ghi → Các bước và lý do → Cạm bẫy → Code → Kiểm thử → Chưa xác minh → Tự kiểm tra</b>.
+Trong lưu đồ: hình thoi là điều kiện, ô đỏ là lối thoát lỗi, ô vàng là nhánh vẫn đi tiếp, ô xanh là kết quả thành công, khung nét đứt là một nhóm bước (vòng lặp hoặc vùng Freeze mode).</p>
+
+<h2>Mục lục</h2>
+<ol class="toc">
+  <li><b>Tab Tổng quan:</b> <a href="#overview">1. Bức tranh chung: các tầng, dòng dữ liệu, bố cục MB</a></li>
+  <li><b>Tab Khởi tạo:</b> <a href="#init">2. <code>CAN_Init()</code></a></li>
+  <li><b>Tab Truyền (TX):</b> <a href="#tx">4. <code>CAN_SendMessage()</code></a></li>
+  <li><b>Tab Nhận (RX):</b> <a href="#rx-polling">3. <code>CAN_ReceivePolling()</code></a>, <a href="#rx-process">5. <code>CAN_RxProcess()</code> và hàng đợi SPSC</a></li>
+  <li><b>Tab Nhận bằng ngắt:</b> <a href="#rx-isr">6. RX ngắt (ISR)</a> <span class="status">— đã có code và host test, <b>chưa chạy trên board</b></span></li>
+  <li>Chưa viết: lỗi, bus-off, TX completion, kiểm thử trên board</li>
+</ol>
+<p class="status">Số thứ tự mục được giữ nguyên để các tham chiếu chéo trong tài liệu vẫn đúng; tab Nhận chứa mục 3 và mục 5.</p>
+
+<!-- =========================================================== -->
+<div class="tabs" role="tablist"><button type="button" role="tab" data-tab="tab-overview" aria-selected="false">Tổng quan</button><button type="button" role="tab" data-tab="tab-init" aria-selected="false">Khởi tạo</button><button type="button" role="tab" data-tab="tab-tx" aria-selected="false">Truyền (TX)</button><button type="button" role="tab" data-tab="tab-rx" aria-selected="false">Nhận (RX)</button><button type="button" role="tab" data-tab="tab-isr" aria-selected="false">Nhận bằng ngắt</button></div>
+<div class="panel" id="tab-overview" role="tabpanel">
+<h2 id="overview">1. Bức tranh chung</h2>
+
+<h3>1.1 Các tầng</h3>
+<p>CLAUDE.md yêu cầu phân biệt rõ năm thứ: peripheral của MCU, transceiver, protocol trên bus, driver, application.</p>
+<pre><code>Application (main.c)           đọc potentiometer, quyết định cảnh báo, mất liên lạc ...
+   |  chỉ gọi API công khai
+Driver CAN  (can/include, can/src)
+   |  CAN_Init  CAN_SendMessage  CAN_RxProcess / CAN_ReceiveMessage  CAN_GetErrorState
+   |  truy cập thanh ghi qua CAN_ReadReg / CAN_WriteReg   (can/private/can_regs.h)
+FlexCAN0 (peripheral, base 0x40304000)       <span class="tag rm">Đã xác minh</span> docs/05
+   |  chân CAN0_TX = PTA7, CAN0_RX = PTA6
+Transceiver TJA1043 (EN = PTC21, STB_N = PTC20, mức cao = normal)   <span class="tag rm">Đã xác minh</span> UM12406
+   |
+Bus CAN (500 kbit/s, đã đo bằng logic analyzer)</code></pre>
+<p><span class="tag des">Quyết định thiết kế</span> Clock, pin mux và transceiver nằm <b>ngoài</b> driver (<code>Board_CanInit()</code> trong project S32DS). Driver chỉ nhận <code>CAN_ConfigType</code> (clock PE, bitrate, danh sách RX filter, danh sách ID TX, cờ loopback); thanh ghi do driver tự lo.</p>
+
+<h3>1.2 Dòng dữ liệu</h3>
+<pre><code>RX: frame trên bus -> FlexCAN so khớp filter -> ghi vào RX MB -> set bit IFLAG1
+    -> (polling)   app gọi CAN_RxProcess -> CAN_ReadRxMb đọc MB -> Enqueue vào g_canRxQueue
+    -> (interrupt) IRQ 110 -> FlexCAN0_1_IRQHandler -> CAN_ReadRxMb -> Enqueue vào g_canRxQueue
+    -> application gọi CAN_ReceiveMessage (Dequeue; ở chế độ ngắt bật lại IMASK nếu bị che)
+    (chế độ chọn bằng CAN_ConfigType.rxMode; g_canRxQueue là nội bộ driver)
+
+TX: application -> CAN_SendMessage ghi ID/data/CS vào TX MB (CODE = DATA)
+    -> FlexCAN arbitration + gửi -> set bit IFLAG1 khi xong -> MB về INACTIVE</code></pre>
+
+<h3>1.3 Bố cục MB trong driver</h3>
+<p>Mọi frame (TX lẫn RX) đi qua Message Buffer; driver tắt Legacy RX FIFO (<code>MCR[RFEN]=0</code>) và CAN FD (<code>MCR[FDEN]=0</code>), nên mỗi MB dài 16 byte và nằm ở <code>0x80 + 16n</code> (RM &sect;73.6.3).
+<b>RX MB xếp trước (MB0 đến MB(rxCount-1)), rồi mỗi message TX có một MB riêng ngay sau.</b></p>
+<table>
+  <tr><th>Cấu hình (project S32DS)</th><th>RX MB</th><th>TX MB</th><th>Tổng (MAXMB+1)</th></tr>
+  <tr><td>SENDER</td><td>không có</td><td>MB0</td><td>1</td></tr>
+  <tr><td>RECEIVER</td><td>MB0 (filter ID_SPEED)</td><td>không có</td><td>1</td></tr>
+  <tr><td>LOOPBACK</td><td>MB0</td><td>MB1</td><td>2</td></tr>
+</table>
+
+<h3>1.4 Các file</h3>
+<table>
+  <tr><th>File</th><th>Vai trò</th></tr>
+  <tr><td><code>include/can.h</code>, <code>can_types.h</code></td><td>API công khai: <code>CAN_ConfigType</code> (có <code>rxMode</code>), <code>CAN_Init</code>, <code>CAN_SendMessage</code>, <code>CAN_GetErrorState</code>, kiểu <code>CAN_MessageType</code>, <code>CAN_StatusType</code>, <code>CAN_RxModeType</code></td></tr>
+  <tr><td><code>include/can_rx.h</code>, <code>can_rx_queue.h</code></td><td>API nhận: <code>CAN_ReceiveMessage</code> (đường đọc chính), <code>CAN_RxProcess</code>, <code>CAN_ReceivePolling</code>, <code>CAN_GetRxOverrunCount</code>; kiểu hàng đợi SPSC</td></tr>
+  <tr><td><code>private/can_regs.h</code>, <code>can_timing.h</code></td><td>Offset/bit thanh ghi; bật/tắt IRQ 110 trong NVIC; tính bit timing. Không công khai</td></tr>
+  <tr><td><code>private/can_rx_internal.h</code></td><td>Dùng chung giữa các file RX và test: <code>g_canRxQueue</code>, <code>CAN_ReadRxMb</code>, <code>CAN_RxIrq_*</code>, ISR. Không công khai</td></tr>
+  <tr><td><code>src/can.c</code></td><td><code>CAN_Init</code>, <code>CAN_SendMessage</code>, <code>CAN_GetErrorState</code></td></tr>
+  <tr><td><code>src/can_receive.c</code>, <code>can_rx_process.c</code>, <code>can_rx_queue.c</code></td><td>Đường nhận</td></tr>
+  <tr><td><code>tests/</code></td><td>Test trên PC với FlexCAN mô phỏng (<code>-DCAN_HOST_TEST</code>)</td></tr>
+</table>
+
+<!-- =========================================================== -->
+
+</div>
+<div class="panel" id="tab-init" role="tabpanel">
+<h2 id="init">2. <code>CAN_Init()</code></h2>
+
+<h3>2.1 Trách nhiệm</h3>
+<p>Đưa FlexCAN0 từ trạng thái sau reset tới trạng thái sẵn sàng gửi/nhận, với đúng bitrate, đúng MB và filter. Mọi thứ có thể từ chối được thì từ chối <b>trước</b> khi đụng phần cứng.
+Từ lúc bắt đầu cho tới khi thành công, driver không nhận lệnh TX và không đọc RX MB.</p>
+
+<h3>2.2 Thiết kế</h3>
+<table>
+  <tr><th>Kết quả</th><th>Khi nào</th></tr>
+  <tr><td><code>CAN_INVALID_PARAM</code></td><td>config NULL; tổng MB bằng 0 hoặc vượt tối đa; con trỏ danh sách NULL; ID hoặc mask lớn hơn 0x7FF; không tìm được bit timing cho (clock, bitrate)</td></tr>
+  <tr><td><code>CAN_TIMEOUT</code></td><td>chờ phần cứng xác nhận (thoát low-power, vào/ra Freeze) quá giới hạn</td></tr>
+  <tr><td><code>CAN_OK</code></td><td>module đã chạy, các hàm khác dùng được</td></tr>
+</table>
+
+<p><b>Lưu đồ:</b> trình tự <code>CAN_Init()</code>. Khung nét đứt là phần ghi trong Freeze mode; hình thoi là điều kiện, ô đỏ là lối thoát lỗi.</p>
+<div class="fc"><svg viewBox="0 0 770 1308" xmlns="http://www.w3.org/2000/svg" role="img"><defs><marker id="ah1" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path class="fc-ah" d="M0,0 L10,5 L0,10 z"/></marker></defs><rect class="fc-group" x="14" y="590" width="742" height="392" rx="10"/><text class="fc-glabel" x="24" y="605">Trong Freeze mode (các trường này chỉ ghi được ở đây)</text><line class="fc-arrow" x1="250" y1="44" x2="250" y2="74" marker-end="url(#ah1)"/><line class="fc-arrow" x1="440" y1="110" x2="490" y2="110" marker-end="url(#ah1)"/><line class="fc-arrow" x1="250" y1="146" x2="250" y2="176" marker-end="url(#ah1)"/><line class="fc-arrow" x1="250" y1="224" x2="250" y2="254" marker-end="url(#ah1)"/><line class="fc-arrow" x1="250" y1="290" x2="250" y2="320" marker-end="url(#ah1)"/><line class="fc-arrow" x1="440" y1="356" x2="490" y2="356" marker-end="url(#ah1)"/><line class="fc-arrow" x1="250" y1="392" x2="250" y2="422" marker-end="url(#ah1)"/><line class="fc-arrow" x1="250" y1="458" x2="250" y2="488" marker-end="url(#ah1)"/><line class="fc-arrow" x1="440" y1="524" x2="490" y2="524" marker-end="url(#ah1)"/><line class="fc-arrow" x1="250" y1="560" x2="250" y2="616" marker-end="url(#ah1)"/><line class="fc-arrow" x1="250" y1="680" x2="250" y2="710" marker-end="url(#ah1)"/><line class="fc-arrow" x1="250" y1="774" x2="250" y2="804" marker-end="url(#ah1)"/><line class="fc-arrow" x1="250" y1="852" x2="250" y2="882" marker-end="url(#ah1)"/><line class="fc-arrow" x1="250" y1="946" x2="250" y2="994" marker-end="url(#ah1)"/><line class="fc-arrow" x1="250" y1="1030" x2="250" y2="1060" marker-end="url(#ah1)"/><line class="fc-arrow" x1="440" y1="1096" x2="490" y2="1096" marker-end="url(#ah1)"/><line class="fc-arrow" x1="250" y1="1132" x2="250" y2="1162" marker-end="url(#ah1)"/><line class="fc-arrow" x1="250" y1="1210" x2="250" y2="1240" marker-end="url(#ah1)"/><rect class="fc-term " x="70" y="10" width="360" height="34" rx="17"/><text class="fc-text" text-anchor="middle"><tspan x="250" y="31">CAN_Init(config)</tspan></text><polygon class="fc-dec" points="250,74 440,110 250,146 60,110"/><text class="fc-text" text-anchor="middle"><tspan x="250" y="106">Config hợp lệ và tính được</tspan><tspan x="250" y="122">bit timing?</tspan></text><rect class="fc-side fc-err" x="490" y="86" width="260" height="48" rx="6"/><text class="fc-text" text-anchor="middle"><tspan x="620" y="106">return CAN_INVALID_PARAM</tspan><tspan x="620" y="122">(chưa chạm phần cứng)</tspan></text><rect class="fc-proc" x="60" y="176" width="380" height="48" rx="6"/><text class="fc-text" text-anchor="middle"><tspan x="250" y="196">Khóa driver: s_txCount = 0, s_txPending = 0,</tspan><tspan x="250" y="212">CAN_RxProcess_Init(0)</tspan></text><rect class="fc-proc" x="60" y="254" width="380" height="36" rx="6"/><text class="fc-text" text-anchor="middle"><tspan x="250" y="276">MCR[MDIS] = 0  (bật module)</tspan></text><polygon class="fc-dec" points="250,320 440,356 250,392 60,356"/><text class="fc-text" text-anchor="middle"><tspan x="250" y="352">MCR[LPMACK] = 0 kịp</tspan><tspan x="250" y="368">trong giới hạn?</tspan></text><rect class="fc-side fc-err" x="490" y="339" width="260" height="34" rx="6"/><text class="fc-text" text-anchor="middle"><tspan x="620" y="360">return CAN_TIMEOUT</tspan></text><rect class="fc-proc" x="60" y="422" width="380" height="36" rx="6"/><text class="fc-text" text-anchor="middle"><tspan x="250" y="444">MCR[FRZ] = 1, MCR[HALT] = 1  (vào Freeze)</tspan></text><polygon class="fc-dec" points="250,488 440,524 250,560 60,524"/><text class="fc-text" text-anchor="middle"><tspan x="250" y="520">MCR[FRZACK] = 1 kịp</tspan><tspan x="250" y="536">trong giới hạn?</tspan></text><rect class="fc-side fc-err" x="490" y="507" width="260" height="34" rx="6"/><text class="fc-text" text-anchor="middle"><tspan x="620" y="528">return CAN_TIMEOUT</tspan></text><rect class="fc-proc" x="60" y="616" width="380" height="64" rx="6"/><text class="fc-text" text-anchor="middle"><tspan x="250" y="636">MCR: RFEN, DMA, LPRIOEN, FDEN = 0;</tspan><tspan x="250" y="652">IRMQ = 1, AEN = 1, MAXMB = tổng MB - 1;</tspan><tspan x="250" y="668">SRXDIS = 1 (trừ loopback)</tspan></text><rect class="fc-proc" x="60" y="710" width="380" height="64" rx="6"/><text class="fc-text" text-anchor="middle"><tspan x="250" y="730">CTRL2: RRS, EACEN, BTE = 0;  CBT = 0;</tspan><tspan x="250" y="746">CTRL1 = PRESDIV, RJW, PSEG1, PSEG2, PROPSEG</tspan><tspan x="250" y="762">(+ LPB nếu loopback)</tspan></text><rect class="fc-proc" x="60" y="804" width="380" height="48" rx="6"/><text class="fc-text" text-anchor="middle"><tspan x="250" y="824">InitRam: CTRL2[WRMFRZ] = 1; ghi 0 vào 080h–ADFh,</tspan><tspan x="250" y="840">C20h–31FFh và các mask; WRMFRZ = 0</tspan></text><rect class="fc-proc" x="60" y="882" width="380" height="64" rx="6"/><text class="fc-text" text-anchor="middle"><tspan x="250" y="902">ConfigureMbs: RX: RXIMR, ID, CODE = EMPTY</tspan><tspan x="250" y="918">TX: CODE = INACTIVE;  IMASK1 = 0;</tspan><tspan x="250" y="934">IFLAG1 ← 0xFFFFFFFF</tspan></text><rect class="fc-proc" x="60" y="994" width="380" height="36" rx="6"/><text class="fc-text" text-anchor="middle"><tspan x="250" y="1016">MCR[HALT] = 0  (thoát Freeze)</tspan></text><polygon class="fc-dec" points="250,1060 440,1096 250,1132 60,1096"/><text class="fc-text" text-anchor="middle"><tspan x="250" y="1092">FRZACK = 0 và NOTRDY = 0</tspan><tspan x="250" y="1108">kịp trong giới hạn?</tspan></text><rect class="fc-side fc-err" x="490" y="1079" width="260" height="34" rx="6"/><text class="fc-text" text-anchor="middle"><tspan x="620" y="1100">return CAN_TIMEOUT</tspan></text><rect class="fc-proc" x="60" y="1162" width="380" height="48" rx="6"/><text class="fc-text" text-anchor="middle"><tspan x="250" y="1182">CAN_RxProcess_Init(rxCount);</tspan><tspan x="250" y="1198">s_txFirstMb = rxCount; s_txCount = txCount</tspan></text><rect class="fc-term fc-ok" x="70" y="1240" width="360" height="34" rx="17"/><text class="fc-text" text-anchor="middle"><tspan x="250" y="1261">return CAN_OK</tspan></text><text class="fc-lbl" x="446" y="105">không</text><text class="fc-lbl" x="258" y="160">có</text><text class="fc-lbl" x="446" y="351">không</text><text class="fc-lbl" x="258" y="406">có</text><text class="fc-lbl" x="446" y="519">không</text><text class="fc-lbl" x="258" y="574">có</text><text class="fc-lbl" x="446" y="1091">không</text><text class="fc-lbl" x="258" y="1146">có</text></svg></div>
+<h3>2.3 Các bước, thanh ghi và lý do</h3>
+<ol class="steps">
+  <li><b>Kiểm tra config và tính bit timing</b> (<code>IsConfigValid</code>, <code>CAN_CalcBitTiming</code>). Chưa chạm thanh ghi nào.
+    <span class="why">Bitrate sai thì báo lỗi ngay (quyết định của bạn). Thuật toán chọn bộ (prescaler, Prop, PS1, PS2, RJW) và các ràng buộc Table 508 nằm ở <code>can/docs/bit_timing.md</code>.</span></li>
+  <li><b>Khóa trạng thái driver</b>: <code>s_txCount = 0</code>, <code>s_txPending = 0</code>, <code>CAN_RxProcess_Init(0)</code>.
+    <span class="why">Nếu <code>CAN_Init</code> chạy lại hoặc thất bại giữa chừng, các hàm TX/RX không được dùng cấu hình cũ.</span></li>
+  <li><b>Bật module và vào Freeze</b> (<code>EnableAndFreeze</code>):
+    <code>MCR[MDIS]=0</code>, chờ <code>MCR[LPMACK]=0</code>; rồi <code>MCR[FRZ]=1</code> và <code>MCR[HALT]=1</code>, chờ <code>MCR[FRZACK]=1</code>.
+    <span class="why">Sau reset MCR = <code>D890_000Fh</code>, tức MDIS=1 (module tắt). Hầu hết trường cấu hình (PRESDIV, RJW, PSEG, MAXMB, AEN, IRMQ, SRXDIS ...) chỉ ghi được trong Freeze mode (RM &sect;73.6.2.2, &sect;73.6.2.3). RM yêu cầu phải chờ FRZACK=1 trước khi làm việc khác, nếu không FlexCAN có thể hoạt động không dự đoán được (&sect;73.3.1.1.1).</span></li>
+  <li><b>Cấu hình MCR</b> (<code>ConfigureModule</code>): xóa <code>RFEN</code>, <code>DMA</code>, <code>LPRIOEN</code>, <code>FDEN</code>; đặt <code>IRMQ=1</code>, <code>AEN=1</code>, <code>MAXMB = tổng MB - 1</code>; <code>SRXDIS=1</code> trừ khi loopback.
+    <span class="why">
+    <b>RFEN=0:</b> RFEN=1 chiếm MB0–5 cho FIFO (RM &sect;73.6.2.2), nên tắt để mọi MB dùng như nhau.
+    <b>IRMQ=1:</b> dùng mask riêng từng MB (RXIMR) thay cho mask toàn cục.
+    <b>AEN=1:</b> bật cơ chế abort an toàn; hệ quả là TX MB bị chặn tới khi IFLAG được xóa (RM &sect;73.3.2), điều <code>CAN_SendMessage</code> dựa vào.
+    <b>MAXMB:</b> chỉ MB từ 0 tới MAXMB tham gia matching và arbitration; reset là 0Fh (16 MB).
+    <b>SRXDIS=1:</b> không nhận lại frame do chính mình gửi và không sinh IFLAG; loopback cần self-reception nên phải bằng 0 (RM &sect;73.6.2.3, ghi chú ở LPB).</span></li>
+  <li><b>Cấu hình CTRL2, CBT, CTRL1</b>: xóa <code>CTRL2[RRS]</code>, <code>[EACEN]</code>, <code>[BTE]</code>; <code>CBT = 0</code>; ghi cả từ <code>CTRL1</code>.
+    <span class="why">Nếu <code>CTRL2[BTE]=1</code> hoặc <code>CBT[BTF]=1</code> thì các trường timing của CTRL1 không dùng được hoặc chỉ đọc (RM &sect;73.6.2.3), nên đặt cả hai về 0.
+    Từ CTRL1 được ghi nguyên một lần:
+    <code>PRESDIV[31:24]</code> = prescaler-1, <code>RJW[23:22]</code> = RJW-1, <code>PSEG1[21:19]</code> = PS1-1, <code>PSEG2[18:16]</code> = PS2-1, <code>PROPSEG[2:0]</code> = Prop-1, cộng <code>LPB[12]</code> nếu loopback.
+    Các bit còn lại về 0 nên <code>LBUF=0</code> (MB ưu tiên cao nhất gửi trước, tức ID nhỏ nhất), <code>BOFFREC=0</code> (tự phục hồi bus-off), <code>LOM=0</code>, <code>SMP=0</code> (một lần lấy mẫu).
+    Vị trí PROPSEG [2:0] tôi chưa đối chiếu lại trong lượt này, nhưng khớp với bitrate 500 kbit/s đo được trên board <span class="tag unv">Chưa đối chiếu lại RM</span>.</span></li>
+  <li><b>Khởi tạo RAM</b> (<code>InitRam</code>): <code>CTRL2[WRMFRZ]=1</code>; ghi 0 vào <code>0x080–0xADF</code> và <code>0xC20–0x31FF</code>; ghi 0 vào <code>RXMGMASK</code>, <code>RX14MASK</code>, <code>RX15MASK</code>, <code>RXFGMASK</code>; <code>WRMFRZ=0</code>.
+    <span class="why">RAM của FlexCAN có bit parity/ECC mà reset không khởi tạo, nên phải ghi trước khi chạy (RM &sect;73.3.15). Với <b>S32K344 FlexCAN0</b>, bảng RM ghi đúng hai dải trên <span class="tag rm">Đã xác minh</span> (PDF mô tả "FlexCAN memory initialization", bảng theo chip; FlexCAN1–5 chỉ <code>C20h–FFFh</code>). RM cũng yêu cầu <code>MCR[RFEN]=0</code> trong lúc khởi tạo, đã đảm bảo ở bước 4.</span></li>
+  <li><b>Cấu hình MB</b> (<code>ConfigureMbs</code>):
+    RX MB <i>i</i>: <code>RXIMR[i] = mask&lt;&lt;18</code> (offset <code>0x880+4i</code>), <code>ID = id&lt;&lt;18</code>, <b>sau cùng</b> <code>CS.CODE = EMPTY (0100b)</code>.
+    TX MB: <code>CS.CODE = INACTIVE (1000b)</code>.
+    <code>IMASK1 = 0</code> (chế độ polling), ghi <code>0xFFFFFFFF</code> vào <code>IFLAG1</code> để xóa cờ cũ.
+    <span class="why">Trình tự RM &sect;73.3.4: ghi ID rồi mới kích hoạt bằng CODE = EMPTY. ID và mask dịch 18 bit vì ID chuẩn nằm ở bit 28:18. Ghi toàn bit 1 vào IFLAG1 là trường hợp <b>duy nhất</b> hợp lệ của "ghi nhiều bit 1": ta thật sự muốn xóa mọi cờ.</span></li>
+  <li><b>Thoát Freeze</b>: xóa <code>MCR[HALT]</code>, chờ <code>FRZACK=0</code> và <code>NOTRDY=0</code>.
+    <span class="why">HALT=0 là điều kiện rời Freeze (RM &sect;73.3.1.1.1). Sau đó FlexCAN chờ 11 bit recessive liên tiếp mới vào bus, nên frame đầu tiên có thể đi trễ một chút.</span></li>
+  <li><b>Mở khóa driver</b>: <code>CAN_RxProcess_Init(rxCount)</code> (khởi tạo hàng đợi, <code>next_mb = 0</code>), <code>s_txFirstMb = rxCount</code>, <code>s_txCount = txCount</code>.
+    <span class="why">Hàng đợi chỉ cần sẵn sàng trước frame đầu tiên mà <i>driver đọc</i>. Frame đến sớm hơn vẫn nằm yên trong MB nhờ IFLAG. Lưu ý khi thêm ngắt: IMASK chỉ được bật <b>sau</b> bước này (xem mục 6).</span></li>
+</ol>
+
+<h3>2.4 Hạn chế và chưa xác minh</h3>
+<ul>
+  <li>Giới hạn chờ <code>CAN_ACK_RETRY_LIMIT = 1.000.000</code> là số tự chọn, không suy ra từ RM <span class="tag unv">Chưa xác minh</span> (RM cho biết FRZACK lên 1 trong vòng 180 bit CAN với frame Classical, nhưng giới hạn vòng lặp ta chọn không gắn với con số đó).</li>
+  <li><code>peClockHz</code> phải đúng clock thật của FlexCAN. Sai thì bitrate thật sai theo, mà hai board dùng cùng giá trị sai vẫn nói chuyện được với nhau, nên lỗi này khó phát hiện nếu không đo bằng thiết bị ngoài (đã đo: 500 kbit/s đúng).</li>
+  <li>Chưa có <code>CAN_DeInit()</code>. Nếu <code>CAN_Init</code> lỗi giữa chừng, phần cứng có thể ở trạng thái cấu hình dở.</li>
+  <li>Chỉ ID chuẩn 11 bit; chưa có Extended ID, RTR.</li>
+</ul>
+
+<h3>2.5 Tự kiểm tra</h3>
+<details><summary>1. Vì sao phải chờ FRZACK=1 rồi mới ghi CTRL1?</summary>RM nói phải chờ FRZACK trước khi làm việc khác, và các trường timing chỉ ghi được trong Freeze; ghi sớm thì ghi bị bỏ qua hoặc module hoạt động không dự đoán được.</details>
+<details><summary>2. Vì sao ghi <code>CS.CODE</code> sau cùng khi cấu hình RX MB?</summary>Ghi CODE = EMPTY là kích hoạt MB. Nếu kích hoạt trước khi ID xong thì MB có thể nhận khớp với ID cũ hoặc ID rác.</details>
+<details><summary>3. Vì sao phải ghi 0 vào RAM trước khi dùng?</summary>RAM có bit parity/ECC không được reset khởi tạo, nên đọc ô chưa ghi có thể báo lỗi bộ nhớ.</details>
+
+<!-- =========================================================== -->
+
+
+<!-- =========================================================== -->
+
+</div>
+<div class="panel" id="tab-tx" role="tabpanel">
+<h2 id="tx">4. TX: <code>CAN_SendMessage()</code></h2>
+
+<h3>4.1 Trách nhiệm</h3>
+<p>Nhận yêu cầu gửi một frame, nạp vào TX MB của message logic đó và kích hoạt MB. <b>Không chờ</b> frame lên bus xong. Không quyết định thay ứng dụng khi MB còn bận.</p>
+
+<h3>4.2 Thiết kế <span class="tag des">Quyết định thiết kế</span></h3>
+<pre><code>CAN_StatusType CAN_SendMessage(uint8_t txIndex, const uint8_t *data, uint8_t dlc);</code></pre>
+<table>
+  <tr><th>Kết quả</th><th>Ý nghĩa</th></tr>
+  <tr><td><code>CAN_OK</code></td><td>Driver đã <b>nhận yêu cầu</b> và kích hoạt MB. Chưa có nghĩa là đã gửi xong, càng không có nghĩa là có node nhận (ACK)</td></tr>
+  <tr><td><code>CAN_BUSY</code></td><td>Lần yêu cầu trước của MB này chưa hoàn tất (IFLAG chưa set). Frame mới <b>không</b> được nạp</td></tr>
+  <tr><td><code>CAN_INVALID_PARAM</code></td><td><code>txIndex</code> ngoài phạm vi hoặc driver chưa init; <code>dlc &gt; 8</code>; <code>data == NULL</code> mà <code>dlc &gt; 0</code></td></tr>
+</table>
+<ul>
+  <li><b>Một TX MB cho mỗi message logic</b> (ví dụ tốc độ, cảnh báo). Message ưu tiên thấp bị kẹt không được chặn message ưu tiên cao (tránh priority inversion). Ứng dụng gọi bằng chỉ số logic, <code>config</code> ánh xạ sang ID và MB: MB = <code>rxCount + txIndex</code>.</li>
+  <li><b>Không dùng abort ở phiên bản đầu.</b> Chấp nhận ECU nhận có thể nhận một frame cũ trước khi nhận giá trị mới.</li>
+  <li>Chính sách "giữ giá trị mới nhất" thuộc tầng ứng dụng (mượn cách chia tầng của AUTOSAR, chưa đối chiếu SWS). Ứng dụng kết luận mất liên lạc theo ngưỡng thời gian số lần <code>CAN_BUSY</code> liên tiếp.</li>
+</ul>
+
+<p><b>Lưu đồ:</b> <code>CAN_SendMessage()</code>. Nhánh "không" của <code>s_txPending</code> nhập lại luồng chính ngay trước khi nạp frame.</p>
+<div class="fc"><svg viewBox="0 0 770 898" xmlns="http://www.w3.org/2000/svg" role="img"><defs><marker id="ah3" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path class="fc-ah" d="M0,0 L10,5 L0,10 z"/></marker></defs><line class="fc-arrow" x1="250" y1="44" x2="250" y2="74" marker-end="url(#ah3)"/><line class="fc-arrow" x1="440" y1="110" x2="490" y2="110" marker-end="url(#ah3)"/><line class="fc-arrow" x1="250" y1="146" x2="250" y2="176" marker-end="url(#ah3)"/><line class="fc-arrow" x1="250" y1="212" x2="250" y2="242" marker-end="url(#ah3)"/><line class="fc-arrow" x1="440" y1="278" x2="490" y2="278" marker-end="url(#ah3)"/><path class="fc-arrow" d="M620,302 V346 H251" fill="none" marker-end="url(#ah3)"/><line class="fc-arrow" x1="250" y1="314" x2="250" y2="360" marker-end="url(#ah3)"/><line class="fc-arrow" x1="440" y1="396" x2="490" y2="396" marker-end="url(#ah3)"/><line class="fc-arrow" x1="250" y1="432" x2="250" y2="462" marker-end="url(#ah3)"/><line class="fc-arrow" x1="250" y1="498" x2="250" y2="528" marker-end="url(#ah3)"/><line class="fc-arrow" x1="250" y1="576" x2="250" y2="606" marker-end="url(#ah3)"/><line class="fc-arrow" x1="250" y1="642" x2="250" y2="672" marker-end="url(#ah3)"/><line class="fc-arrow" x1="250" y1="720" x2="250" y2="750" marker-end="url(#ah3)"/><line class="fc-arrow" x1="250" y1="786" x2="250" y2="816" marker-end="url(#ah3)"/><rect class="fc-term " x="70" y="10" width="360" height="34" rx="17"/><text class="fc-text" text-anchor="middle"><tspan x="250" y="31">CAN_SendMessage(txIndex, data, dlc)</tspan></text><polygon class="fc-dec" points="250,74 440,110 250,146 60,110"/><text class="fc-text" text-anchor="middle"><tspan x="250" y="106">txIndex &lt; s_txCount, dlc ≤ 8,</tspan><tspan x="250" y="122">data hợp lệ?</tspan></text><rect class="fc-side fc-err" x="490" y="93" width="260" height="34" rx="6"/><text class="fc-text" text-anchor="middle"><tspan x="620" y="114">return CAN_INVALID_PARAM</tspan></text><rect class="fc-proc" x="60" y="176" width="380" height="36" rx="6"/><text class="fc-text" text-anchor="middle"><tspan x="250" y="198">mb = s_txFirstMb + txIndex;  flag = 1 &lt;&lt; mb</tspan></text><polygon class="fc-dec" points="250,242 440,278 250,314 60,278"/><text class="fc-text" text-anchor="middle"><tspan x="250" y="274">s_txPending có bit flag?</tspan><tspan x="250" y="290">(đã từng yêu cầu gửi)</tspan></text><rect class="fc-side fc-neutral" x="490" y="254" width="260" height="48" rx="6"/><text class="fc-text" text-anchor="middle"><tspan x="620" y="274">MB chưa từng dùng → rảnh</tspan><tspan x="620" y="290">bỏ qua kiểm tra IFLAG</tspan></text><polygon class="fc-dec" points="250,360 440,396 250,432 60,396"/><text class="fc-text" text-anchor="middle"><tspan x="250" y="392">IFLAG1 bit mb = 1?</tspan><tspan x="250" y="408">(lần gửi trước đã xong)</tspan></text><rect class="fc-side fc-err" x="490" y="372" width="260" height="48" rx="6"/><text class="fc-text" text-anchor="middle"><tspan x="620" y="392">return CAN_BUSY</tspan><tspan x="620" y="408">(chưa nạp frame mới)</tspan></text><rect class="fc-proc" x="60" y="462" width="380" height="36" rx="6"/><text class="fc-text" text-anchor="middle"><tspan x="250" y="484">IFLAG1 ← flag  (xóa cờ, mở khóa MB TX)</tspan></text><rect class="fc-proc" x="60" y="528" width="380" height="48" rx="6"/><text class="fc-text" text-anchor="middle"><tspan x="250" y="548">Đóng gói data thành 2 từ (big-endian);</tspan><tspan x="250" y="564">byte ngoài DLC = 0</tspan></text><rect class="fc-proc" x="60" y="606" width="380" height="36" rx="6"/><text class="fc-text" text-anchor="middle"><tspan x="250" y="628">Ghi MB.ID (id &lt;&lt; 18), MB.DATA0, MB.DATA1</tspan></text><rect class="fc-proc" x="60" y="672" width="380" height="48" rx="6"/><text class="fc-text" text-anchor="middle"><tspan x="250" y="692">Ghi MB.CS SAU CÙNG: CODE = 1100b (DATA) + DLC</tspan><tspan x="250" y="708">→ yêu cầu gửi</tspan></text><rect class="fc-proc" x="60" y="750" width="380" height="36" rx="6"/><text class="fc-text" text-anchor="middle"><tspan x="250" y="772">s_txPending |= flag</tspan></text><rect class="fc-term fc-ok" x="70" y="816" width="360" height="48" rx="24"/><text class="fc-text" text-anchor="middle"><tspan x="250" y="836">return CAN_OK  (đã nhận yêu cầu, chưa chắc đã</tspan><tspan x="250" y="852">gửi xong)</tspan></text><text class="fc-lbl" x="446" y="105">không</text><text class="fc-lbl" x="258" y="160">có</text><text class="fc-lbl" x="446" y="273">không</text><text class="fc-lbl" x="258" y="328">có</text><text class="fc-lbl" x="446" y="391">không</text><text class="fc-lbl" x="258" y="446">có</text></svg></div>
+<h3>4.3 Thanh ghi và bit</h3>
+<table>
+  <tr><th>Thanh ghi / từ</th><th>Offset</th><th>Bit / giá trị</th><th>Vai trò</th></tr>
+  <tr><td><b>IFLAG1</b></td><td><code>0x30</code></td><td>bit MB = 1 khi gửi xong</td><td>Biết lần gửi trước đã hoàn tất; ghi <code>1&lt;&lt;mb</code> để xóa</td></tr>
+  <tr><td><b>MB.ID</b></td><td><code>0x84 + 16mb</code></td><td>ID chuẩn <code>[28:18]</code></td><td>ID của frame; bit PRIO và các bit thấp để 0</td></tr>
+  <tr><td><b>MB.DATA0, DATA1</b></td><td><code>0x88</code>, <code>0x8C</code> + 16mb</td><td>byte 0 ở bit 31–24</td><td>Dữ liệu, big-endian</td></tr>
+  <tr><td><b>MB.CS</b></td><td><code>0x80 + 16mb</code></td><td>CODE <code>[27:24]</code> = <code>1100b</code> (DATA), DLC <code>[19:16]</code></td><td><b>Ghi sau cùng</b>: ghi CODE là yêu cầu gửi</td></tr>
+</table>
+<p>Nguồn: RM &sect;73.3.2 (Transmission process, PDF p.3072), Table 530 (CODE của TX MB).</p>
+
+<h3>4.4 Các bước và lý do</h3>
+<ol class="steps">
+  <li><b>Kiểm tra tham số.</b>
+    <span class="why"><code>txIndex &ge; s_txCount</code> cũng bắt luôn trường hợp chưa gọi <code>CAN_Init</code> thành công (khi đó <code>s_txCount = 0</code>).</span></li>
+  <li><b>Tính MB và cờ:</b> <code>mb = s_txFirstMb + txIndex</code>, <code>flag = 1&lt;&lt;mb</code>.</li>
+  <li><b>Nếu <code>s_txPending</code> có bit của MB:</b> đọc IFLAG1. Chưa set thì trả <code>CAN_BUSY</code>. Đã set thì xóa cờ (ghi <code>flag</code>).
+    <span class="why">Với <code>MCR[AEN]=1</code>, MB gửi xong bị <b>khóa</b> tới khi CPU xóa IFLAG (RM &sect;73.3.2). Ta xóa ngay trước khi nạp frame mới. Dùng bit pending trong phần mềm vì với MB chưa từng dùng, IFLAG cũng bằng 0 nhưng MB lại rảnh: chỉ riêng IFLAG không phân biệt được "chưa gửi bao giờ" với "đang chờ gửi".</span></li>
+  <li><b>Đóng gói data</b> thành hai từ, byte <i>i</i> vào bit <code>24 - 8(i%4)</code> của từ <code>i/4</code>; byte ngoài DLC giữ 0.</li>
+  <li><b>Ghi ID, DATA0, DATA1, rồi CS</b> với <code>CODE = 1100b</code> và DLC.
+    <span class="why">RM: nếu ghi CS từng phần thì CODE phải là phần ghi cuối (&sect;73.3.2). Ta ghi cả từ CS một lần. IDE và RTR để 0: frame chuẩn, data frame (Table 530, DATA yêu cầu RTR = 0).</span></li>
+  <li><b>Đặt bit pending</b> rồi trả <code>CAN_OK</code>.
+    <span class="why">Sau khi gửi thành công, MB tự về INACTIVE và IFLAG được set (Table 530; RM &sect;73.3.2), nên lần gọi sau theo nhánh bước 3.</span></li>
+</ol>
+
+<h3>4.5 Cạm bẫy và hạn chế</h3>
+<ul>
+  <li><b>Không có node nào ACK</b>: controller gửi lại frame, IFLAG không bao giờ set, nên <code>CAN_BUSY</code> kéo dài mãi. Đây chính là chỗ ứng dụng dùng ngưỡng thời gian để kết luận mất liên lạc <span class="tag gen">Kiến thức chung về ACK</span>; đã quan sát trên board: rút dây thì board nhận báo đỏ.</li>
+  <li><b>Không an toàn khi gọi từ nhiều ngữ cảnh</b>: <code>s_txPending</code> là biến thường, giả định chỉ một ngữ cảnh gọi. Nếu sau này thêm ngắt TX completion thì phải chốt lại quyền sở hữu biến này.</li>
+  <li>Đã kiểm trên board với dữ liệu 1 byte (ID 0x100, 0xC8). Thứ tự byte khi DLC &gt; 1 <span class="tag unv">Chưa xác minh trên phần cứng</span>.</li>
+  <li>Không có abort, Extended ID, RTR. DLC &gt; 8 bị từ chối (khác phía RX, nơi DLC lớn được kẹp về 8).</li>
+</ul>
+
+<h3>4.6 Tự kiểm tra</h3>
+<details><summary>1. <code>CAN_OK</code> của <code>CAN_SendMessage</code> có nghĩa gì và không có nghĩa gì?</summary>Driver đã nhận yêu cầu và kích hoạt MB. Không có nghĩa frame đã lên bus hay đã có node nhận.</details>
+<details><summary>2. Vì sao cần <code>s_txPending</code> mà không chỉ đọc IFLAG?</summary>IFLAG = 0 xảy ra cả khi MB chưa từng dùng (rảnh) lẫn khi đang chờ gửi (bận). Bit pending phân biệt hai trường hợp.</details>
+<details><summary>3. Vì sao ghi CS sau cùng?</summary>Ghi CODE = DATA là yêu cầu gửi. Nếu ghi trước ID/data thì MB có thể được chọn để gửi khi nội dung chưa đủ.</details>
+
+<!-- =========================================================== -->
+
+</div>
+<div class="panel" id="tab-rx" role="tabpanel">
+<h2 id="rx-polling">3. RX: <code>CAN_ReceivePolling()</code></h2>
+
+<h3>3.1 Trách nhiệm</h3>
+<p>Kiểm tra <b>một</b> RX MB. Nếu MB có frame mới thì lấy ra (ID, DLC, data), trả cho người gọi, và trả MB về cho phần cứng để nhận frame kế tiếp.
+Hàm <b>không</b> quét nhiều MB, <b>không</b> biết Queue, <b>không</b> chờ lâu. Các việc đó thuộc <code>CAN_RxProcess()</code>.</p>
+
+<h3>3.2 Thiết kế</h3>
+<pre><code>CAN_StatusType CAN_ReceivePolling(uint8_t mbIndex, CAN_MessageType *message);</code></pre>
+<table>
+  <tr><th>Kết quả</th><th>Khi nào</th></tr>
+  <tr><td><code>CAN_INVALID_PARAM</code></td><td><code>message == NULL</code> hoặc <code>mbIndex &ge; 32</code> (hàm mới xử lý IFLAG1)</td></tr>
+  <tr><td><code>CAN_NO_DATA</code></td><td>bit IFLAG1 của MB chưa được set</td></tr>
+  <tr><td><code>CAN_OK</code></td><td>đã đọc xong một frame vào <code>*message</code></td></tr>
+  <tr><td><code>CAN_ERROR</code></td><td>BUSY không hết sau số lần thử tối đa, hoặc CODE không phải FULL/OVERRUN. Với BUSY, cờ IFLAG được giữ nguyên nên lần gọi sau thử lại</td></tr>
+</table>
+<p><span class="tag des">Quyết định thiết kế</span> Trả status (không trả bool) để hàm gọi biết xử lý tiếp và để test được từng nhánh.
+Bộ đếm overrun đếm <b>số lần phát hiện</b> CODE = OVERRUN, không phải số frame thật sự mất (một lần OVERRUN có thể ứng với nhiều frame mất).</p>
+
+<p><b>Lưu đồ:</b> <code>CAN_ReceivePolling()</code>. Ô vàng là nhánh vẫn đi tiếp tới bước xóa cờ và mở khóa MB.</p>
+<div class="fc"><svg viewBox="0 0 770 920" xmlns="http://www.w3.org/2000/svg" role="img"><defs><marker id="ah2" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path class="fc-ah" d="M0,0 L10,5 L0,10 z"/></marker></defs><line class="fc-arrow" x1="250" y1="44" x2="250" y2="74" marker-end="url(#ah2)"/><line class="fc-arrow" x1="440" y1="110" x2="490" y2="110" marker-end="url(#ah2)"/><line class="fc-arrow" x1="250" y1="146" x2="250" y2="176" marker-end="url(#ah2)"/><line class="fc-arrow" x1="440" y1="208" x2="490" y2="208" marker-end="url(#ah2)"/><line class="fc-arrow" x1="250" y1="240" x2="250" y2="270" marker-end="url(#ah2)"/><line class="fc-arrow" x1="250" y1="306" x2="250" y2="336" marker-end="url(#ah2)"/><line class="fc-arrow" x1="440" y1="372" x2="490" y2="372" marker-end="url(#ah2)"/><line class="fc-arrow" x1="250" y1="408" x2="250" y2="438" marker-end="url(#ah2)"/><line class="fc-arrow" x1="440" y1="470" x2="490" y2="470" marker-end="url(#ah2)"/><path class="fc-arrow" d="M620,494 V534 H251" fill="none" marker-end="url(#ah2)"/><line class="fc-arrow" x1="250" y1="502" x2="250" y2="548" marker-end="url(#ah2)"/><line class="fc-arrow" x1="250" y1="612" x2="250" y2="642" marker-end="url(#ah2)"/><line class="fc-arrow" x1="250" y1="678" x2="250" y2="708" marker-end="url(#ah2)"/><line class="fc-arrow" x1="250" y1="756" x2="250" y2="786" marker-end="url(#ah2)"/><line class="fc-arrow" x1="250" y1="822" x2="250" y2="852" marker-end="url(#ah2)"/><rect class="fc-term " x="70" y="10" width="360" height="34" rx="17"/><text class="fc-text" text-anchor="middle"><tspan x="250" y="31">CAN_ReceivePolling(mbIndex, message)</tspan></text><polygon class="fc-dec" points="250,74 440,110 250,146 60,110"/><text class="fc-text" text-anchor="middle"><tspan x="250" y="106">message != NULL</tspan><tspan x="250" y="122">và mbIndex &lt; 32?</tspan></text><rect class="fc-side fc-err" x="490" y="93" width="260" height="34" rx="6"/><text class="fc-text" text-anchor="middle"><tspan x="620" y="114">return CAN_INVALID_PARAM</tspan></text><polygon class="fc-dec" points="250,176 440,208 250,240 60,208"/><text class="fc-text" text-anchor="middle"><tspan x="250" y="212">IFLAG1 bit mbIndex = 1?</tspan></text><rect class="fc-side fc-neutral" x="490" y="191" width="260" height="34" rx="6"/><text class="fc-text" text-anchor="middle"><tspan x="620" y="212">return CAN_NO_DATA</tspan></text><rect class="fc-proc" x="60" y="270" width="380" height="36" rx="6"/><text class="fc-text" text-anchor="middle"><tspan x="250" y="292">Đọc MB.CS  (khóa MB nếu FULL/OVERRUN và BUSY = 0)</tspan></text><polygon class="fc-dec" points="250,336 440,372 250,408 60,372"/><text class="fc-text" text-anchor="middle"><tspan x="250" y="368">BUSY (CODE[0]) = 0?</tspan><tspan x="250" y="384">(đọc lại CS, tối đa 1000 lần)</tspan></text><rect class="fc-side fc-err" x="490" y="348" width="260" height="48" rx="6"/><text class="fc-text" text-anchor="middle"><tspan x="620" y="368">return CAN_ERROR</tspan><tspan x="620" y="384">IFLAG giữ nguyên → thử lại sau</tspan></text><polygon class="fc-dec" points="250,438 440,470 250,502 60,470"/><text class="fc-text" text-anchor="middle"><tspan x="250" y="474">CODE = FULL hoặc OVERRUN?</tspan></text><rect class="fc-side fc-neutral" x="490" y="446" width="260" height="48" rx="6"/><text class="fc-text" text-anchor="middle"><tspan x="620" y="466">status = CAN_ERROR</tspan><tspan x="620" y="482">(bỏ qua đọc dữ liệu)</tspan></text><rect class="fc-proc" x="60" y="548" width="380" height="64" rx="6"/><text class="fc-text" text-anchor="middle"><tspan x="250" y="568">Nếu OVERRUN: s_rxOverrunCount++</tspan><tspan x="250" y="584">Đọc MB.ID, DATA0, DATA1; lấy DLC (kẹp ≤ 8)</tspan><tspan x="250" y="600">Tách 8 byte (byte 0 ở bit 31–24)</tspan></text><rect class="fc-proc" x="60" y="642" width="380" height="36" rx="6"/><text class="fc-text" text-anchor="middle"><tspan x="250" y="664">status = CAN_OK</tspan></text><rect class="fc-proc" x="60" y="708" width="380" height="48" rx="6"/><text class="fc-text" text-anchor="middle"><tspan x="250" y="728">IFLAG1 ← (1 &lt;&lt; mbIndex)</tspan><tspan x="250" y="744">chỉ đúng bit này, W1C, không dùng |=</tspan></text><rect class="fc-proc" x="60" y="786" width="380" height="36" rx="6"/><text class="fc-text" text-anchor="middle"><tspan x="250" y="808">Đọc TIMER  (mở khóa MB)</tspan></text><rect class="fc-term fc-ok" x="70" y="852" width="360" height="34" rx="17"/><text class="fc-text" text-anchor="middle"><tspan x="250" y="873">return status</tspan></text><text class="fc-lbl" x="446" y="105">không</text><text class="fc-lbl" x="258" y="160">có</text><text class="fc-lbl" x="446" y="203">không</text><text class="fc-lbl" x="258" y="254">có</text><text class="fc-lbl" x="446" y="367">quá hạn</text><text class="fc-lbl" x="258" y="422">có</text><text class="fc-lbl" x="446" y="465">không</text><text class="fc-lbl" x="258" y="516">có</text></svg></div>
+<h3>3.3 Thanh ghi và bit được dùng</h3>
+<p>Base của FlexCAN0 là <code>0x40304000</code> <span class="tag rm">Đã xác minh</span> (RM + <code>docs/05</code>). Các offset dưới đây tính từ base đó.</p>
+<table>
+  <tr><th>Thanh ghi / từ</th><th>Offset</th><th>Bit / field</th><th>Hàm làm gì với nó</th><th>Vì sao</th></tr>
+  <tr><td><b>IFLAG1</b></td><td><code>0x30</code></td><td>bit <i>n</i> = MB<i>n</i> (MB0–31)</td><td>Đọc để biết MB có frame; ghi <code>1&lt;&lt;n</code> để xóa</td><td>RM &sect;73.3.4: phải poll IFLAG, không poll CODE, vì sau khi đọc xong CODE vẫn là FULL chứ không về EMPTY. Ghi 1 để xóa (W1C)</td></tr>
+  <tr><td><b>MB<i>n</i>.CS</b> (Control and Status)</td><td><code>0x80 + 16n</code></td><td>CODE <code>[27:24]</code>, DLC <code>[19:16]</code></td><td>Đọc: khóa MB, kiểm tra BUSY/FULL/OVERRUN, lấy DLC</td><td>Đọc CS của MB FULL/OVERRUN là hành động khóa MB (RM &sect;73.3.7.3)</td></tr>
+  <tr><td><b>MB<i>n</i>.ID</b></td><td><code>0x84 + 16n</code></td><td>ID chuẩn <code>[28:18]</code></td><td>Đọc, dịch phải 18, mask 0x7FF</td><td>Bit 31–29 là PRIO, không phải ID</td></tr>
+  <tr><td><b>MB<i>n</i>.DATA0, DATA1</b></td><td><code>0x88 + 16n</code>, <code>0x8C + 16n</code></td><td>byte 0 ở bit <code>[31:24]</code></td><td>Đọc 2 từ, tách 8 byte</td><td>MB lưu big-endian trong từ</td></tr>
+  <tr><td><b>TIMER</b></td><td><code>0x08</code></td><td><code>[15:0]</code> (giá trị bỏ đi)</td><td>Đọc để mở khóa</td><td>Đọc TIMER là mở khóa toàn cục (RM &sect;73.3.7.3)</td></tr>
+</table>
+<p>Nguồn: IFLAG1 &sect;73.6.2.13 (PDF p.3153), TIMER &sect;73.6.2.4 (p.3137), cấu trúc MB &sect;73.6.3 (p.3216), Receive process &sect;73.3.4 (p.3075), khóa MB &sect;73.3.7.3 (p.3083).
+Công thức <code>0x80 + 16n</code> chỉ đúng khi payload 8 byte và CAN FD tắt (<code>MCR[FDEN]=0</code>): khi đó MB dài 16 byte. Nếu bật FD hoặc đổi <code>FDCTRL[MBDSRx]</code> thì địa chỉ đổi theo.</p>
+
+<p><b>Bố cục một MB (payload 8 byte, 16 byte)</b> <span class="tag rm">Đã xác minh</span> Table 527</p>
+<div class="mb">
+  <div class="h">Offset</div><div class="h">Bit 31 … 0</div><div class="h">Ghi chú</div>
+  <div>+0x0 CS</div><div>… CODE[27:24] … DLC[19:16] … TIMESTAMP[15:0]</div><div>CODE: 0010b FULL, 0100b EMPTY, 0110b OVERRUN; CODE[0]=BUSY</div>
+  <div>+0x4 ID</div><div>PRIO[31:29] · ID chuẩn [28:18]</div><div>Extended ID dùng thêm các bit thấp</div>
+  <div>+0x8</div><div>byte0 · byte1 · byte2 · byte3</div><div>byte0 ở bit 31–24</div>
+  <div>+0xC</div><div>byte4 · byte5 · byte6 · byte7</div><div></div>
+</div>
+
+<h3>3.4 Các bước và lý do</h3>
+<p>Thứ tự dưới đây là trình tự RM khuyến nghị (&sect;73.3.4) <span class="tag rm">Đã xác minh</span>.</p>
+<ol class="steps">
+  <li><b>Kiểm tra tham số.</b>
+    <span class="why">Con trỏ NULL hay chỉ số ngoài IFLAG1 sẽ làm truy cập sai vùng nhớ nên chặn từ đầu.</span></li>
+  <li><b>Đọc IFLAG1, kiểm tra bit của MB.</b> Bit 0 thì trả <code>CAN_NO_DATA</code>.
+    <span class="why">Poll IFLAG, tuyệt đối không poll CODE. CODE vẫn là FULL sau khi đã phục vụ nên sẽ báo có frame mãi.</span></li>
+  <li><b>Đọc CS của MB, lặp lại cho tới khi BUSY (CODE[0]) = 0.</b> Quá giới hạn thì trả <code>CAN_ERROR</code> mà <b>không</b> xóa IFLAG.
+    <span class="why">BUSY = 1 nghĩa là FlexCAN đang chuyển frame vào MB, CPU không được đọc nội dung. Khi BUSY = 1 thì việc đọc CS chưa khóa MB (RM &sect;73.3.7.3), nên phải đọc lại. Giữ nguyên IFLAG để lần sau thử lại.</span></li>
+  <li><b>Kiểm tra CODE: FULL hoặc OVERRUN.</b> OVERRUN thì tăng bộ đếm.
+    <span class="why">OVERRUN nghĩa là MB đã đầy và một frame mới ghi đè lên nó (RM Table 529). Frame đọc được vẫn hợp lệ; bộ đếm chỉ báo là đã có mất mát.</span></li>
+  <li><b>Đọc ID, DATA0, DATA1, rồi tách các byte.</b> DLC lớn hơn 8 thì kẹp về 8.
+    <span class="why">Ngay sau bước 3, MB đang bị khóa nên phần cứng không sửa nội dung giữa lúc đọc. Dịch bit theo big-endian. DLC 9–15 nghĩa là 8 byte với Classical CAN <span class="tag gen">Kiến thức chung</span>.</span></li>
+  <li><b>Xóa IFLAG: ghi đúng <code>1&lt;&lt;n</code>.</b> Không dùng <code>|=</code>.
+    <span class="why">IFLAG1 là W1C. Đọc rồi OR rồi ghi lại sẽ ghi 1 vào mọi bit đang set, xóa luôn cờ của các MB khác chưa được đọc, tức là làm mất thông báo của chúng.</span></li>
+  <li><b>Đọc TIMER (bỏ giá trị).</b>
+    <span class="why">Mở khóa MB để FlexCAN chuyển frame đang chờ (nếu có) vào MB. Thứ tự xóa cờ rồi mới mở khóa là do RM khuyến nghị. Suy luận: nếu mở khóa trước, frame mới có thể vào và set lại cờ trước khi ta xóa, khiến ta xóa mất cờ của frame chưa đọc <span class="tag gen">Suy luận, chưa kiểm chứng riêng</span>.</span></li>
+</ol>
+
+<h3>3.5 Cạm bẫy</h3>
+<div class="callout warn">
+  <b>Đọc CS của một MB khác cũng mở khóa MB hiện tại</b> (RM &sect;73.3.7.3). Vì vậy giữa bước 3 và bước 6, không được chen vào việc đọc CS của MB nào khác.
+  Đây là lý do <code>CAN_RxProcess()</code> phải xử lý xong hoàn toàn một MB rồi mới sang MB tiếp theo.
+</div>
+<ul>
+  <li><b>Đọc CS để "kiểm tra thử"</b> trước khi quyết định có đọc hay không: nếu CODE là FULL/OVERRUN và BUSY = 0, thao tác này đã khóa MB, và phải đi hết các bước 6–7. Đừng thêm các lần đọc CS "cho chắc".</li>
+  <li><b>Giới hạn thử 1000 lần</b> (<code>CAN_BUSY_RETRY_LIMIT</code>) là số tự chọn, không suy ra từ RM <span class="tag unv">Chưa xác minh</span>.
+    Trong ISR, vòng chờ này không phù hợp (xem thiết kế RX interrupt: ISR không chờ BUSY, gặp BUSY thì bỏ qua MB và để cờ lần sau đọc lại).</li>
+  <li><b>Bộ đếm overrun</b> là <code>static volatile uint32_t</code>: ở chế độ ngắt ISR ghi, <code>main</code> đọc.</li>
+  <li><b>Chưa hỗ trợ</b> Extended ID và RTR: hàm chỉ lấy ID chuẩn 11 bit.</li>
+</ul>
+
+<h3>3.6 Code</h3>
+<p>File: <code>can/src/can_receive.c</code> (trích phần chính; các macro nằm ở <code>can/private/can_regs.h</code>).
+Từ khi có chế độ ngắt, thân hàm được tách thành lõi nội bộ <code>CAN_ReadRxMb(mb, msg, waitBusy)</code>, dùng chung cho polling (<code>waitBusy = true</code>) và ISR (<code>waitBusy = false</code>: gặp BUSY trả <code>CAN_BUSY</code> ngay, không khóa MB, giữ IFLAG).</p>
+<pre><code>CAN_StatusType CAN_ReceivePolling(uint8_t mbIndex, CAN_MessageType *message)
+{
+    if ((message == NULL) || (mbIndex &gt;= CAN_MB_LIMIT)) { return CAN_INVALID_PARAM; }
+    return CAN_ReadRxMb(mbIndex, message, true);
+}
+
+CAN_StatusType CAN_ReadRxMb(uint8_t mbIndex, CAN_MessageType *message, bool waitBusy)
+{
+    uint32_t flag = 1UL &lt;&lt; mbIndex;
+
+    /* Poll IFLAG, never the CODE field (RM 73.3.4). */
+    if ((CAN_ReadReg(CAN_IFLAG1_OFFSET) &amp; flag) == 0U) { return CAN_NO_DATA; }
+
+    /* Reading CS locks the MB. Wait while FlexCAN is still writing it. */
+    uint32_t cs = CAN_ReadReg(CAN_MB_OFFSET(mbIndex, CAN_MB_CS));
+    uint32_t retry = 0U;
+    while ((GetCode(cs) &amp; CAN_CODE_BUSY_BIT) != 0U)
+    {
+        if (!waitBusy) { return CAN_BUSY; }                           /* ISR: not locked, flag stays */
+        if (++retry &gt;= CAN_BUSY_RETRY_LIMIT) { return CAN_ERROR; }   /* flag stays set */
+        cs = CAN_ReadReg(CAN_MB_OFFSET(mbIndex, CAN_MB_CS));
+    }
+
+    uint32_t code = GetCode(cs);
+    CAN_StatusType status = CAN_ERROR;
+
+    if ((code == CAN_CODE_RX_FULL) || (code == CAN_CODE_RX_OVERRUN))
+    {
+        if (code == CAN_CODE_RX_OVERRUN) { s_rxOverrunCount++; }
+
+        uint32_t idWord = CAN_ReadReg(CAN_MB_OFFSET(mbIndex, CAN_MB_ID));
+        uint32_t word0  = CAN_ReadReg(CAN_MB_OFFSET(mbIndex, CAN_MB_DATA0));
+        uint32_t word1  = CAN_ReadReg(CAN_MB_OFFSET(mbIndex, CAN_MB_DATA1));
+        uint32_t dlc    = (cs &gt;&gt; CAN_CS_DLC_SHIFT) &amp; CAN_CS_DLC_MASK;
+
+        message-&gt;id  = (idWord &gt;&gt; CAN_ID_STD_SHIFT) &amp; CAN_ID_STD_MASK;
+        message-&gt;dlc = (uint8_t)((dlc &gt; CAN_MAX_DLC) ? CAN_MAX_DLC : dlc);
+
+        for (uint32_t i = 0U; i &lt; 4U; i++)       /* big endian: byte 0 = bits 31..24 */
+        {
+            uint32_t shift = 24U - (8U * i);
+            message-&gt;data[i]      = (uint8_t)(word0 &gt;&gt; shift);
+            message-&gt;data[i + 4U] = (uint8_t)(word1 &gt;&gt; shift);
+        }
+        status = CAN_OK;
+    }
+
+    /* Order matters: clear the flag first, then unlock. */
+    CAN_WriteReg(CAN_IFLAG1_OFFSET, flag);   /* only this bit: write 1 to clear */
+    (void)CAN_ReadReg(CAN_TIMER_OFFSET);     /* reading TIMER unlocks the MB */
+    return status;
+}</code></pre>
+
+<h3>3.7 Kiểm thử</h3>
+<table>
+  <tr><th>Mức</th><th>Kết quả</th></tr>
+  <tr><td>Host (FlexCAN mô phỏng), <code>can/tests/test_can_driver.c</code></td><td>Kiểm thử gián tiếp qua <code>CAN_RxProcess()</code> với FlexCAN mô phỏng (NO_DATA, đọc frame, OVERRUN). Chưa có test gọi thẳng <code>CAN_ReceivePolling()</code> với tham số sai hoặc BUSY quá hạn <span class="tag unv">Chưa xác minh</span></td></tr>
+  <tr><td>Board, loopback một board (2026-12-22)</td><td>29 frame gửi và nhận, 0 overrun <span class="tag rm">Người học báo</span></td></tr>
+  <tr><td>Board, hai board + logic analyzer</td><td>ID 0x100, dữ liệu 0xC8, 500 kbit/s đã đối chiếu bằng thiết bị ngoài</td></tr>
+</table>
+
+<h3>3.8 Chưa xác minh / hạn chế đã biết</h3>
+<ul>
+  <li><span class="tag unv">Chưa xác minh</span> thứ tự byte khi DLC &gt; 1 trên phần cứng (mới thử dữ liệu 1 byte có nghĩa).</li>
+  <li><span class="tag unv">Chưa xác minh</span> giới hạn thử BUSY và thời gian BUSY thực tế.</li>
+  <li><span class="tag unv">Chưa xác minh</span> hành vi khi chạy trong ISR trên board (mới có host test, mục 6.8).</li>
+  <li>Chỉ MB0–31 (IFLAG1). MB32–63 cần IFLAG2.</li>
+</ul>
+
+<h3>3.9 Tự kiểm tra</h3>
+<details><summary>1. Vì sao không poll CODE để biết MB có frame?</summary>
+  Sau khi đã đọc và mở khóa, CODE vẫn là FULL (không về EMPTY), nên CODE không phân biệt được "frame mới" với "frame đã đọc rồi". IFLAG thì xóa được.</details>
+<details><summary>2. Vì sao xóa IFLAG bằng ghi trực tiếp <code>1&lt;&lt;n</code> thay vì <code>|=</code>?</summary>
+  IFLAG1 là W1C. <code>|=</code> đọc cả thanh ghi rồi ghi lại, nên ghi 1 vào mọi bit đang set và xóa luôn cờ các MB khác chưa phục vụ.</details>
+<details><summary>3. Giữa lúc đọc CS và lúc đọc TIMER, vì sao không được đọc CS của MB khác?</summary>
+  Đọc CS của MB khác cũng mở khóa MB hiện tại, nên frame đang chờ có thể được chuyển vào và ghi đè dữ liệu ta đang đọc.</details>
+<details><summary>4. BUSY không hết thì hàm trả gì, IFLAG ra sao, và vì sao?</summary>
+  Trả <code>CAN_ERROR</code>, IFLAG giữ nguyên, để lần gọi sau (hoặc lần ngắt sau) đọc lại; frame không bị mất.</details>
+
+<!-- =========================================================== -->
+<h2 id="rx-process">5. RX: <code>CAN_RxProcess()</code> và hàng đợi SPSC</h2>
+
+<h3>5.1 Trách nhiệm</h3>
+<p><code>CAN_RxProcess()</code> quét các RX MB, dùng <code>CAN_ReceivePolling()</code> lấy frame ra và <b>Enqueue</b> vào <code>g_canRxQueue</code>. Nó là <b>producer duy nhất</b> của hàng đợi trong chế độ polling. Ứng dụng là consumer: gọi <code>CAN_ReceiveMessage()</code> (bên trong là <code>CAN_RxQueue_Dequeue()</code>; <code>g_canRxQueue</code> không còn công khai). Ở chế độ ngắt, <code>CAN_RxProcess()</code> trả <code>CAN_ERROR</code> và không chạm MB.</p>
+
+<h3>5.2 Thiết kế <span class="tag des">Quyết định thiết kế</span></h3>
+<table>
+  <tr><th>Kết quả</th><th>Khi nào</th></tr>
+  <tr><td><code>CAN_NO_DATA</code></td><td>Không MB nào có frame</td></tr>
+  <tr><td><code>CAN_OK</code></td><td>Đã đưa ít nhất một frame vào hàng đợi</td></tr>
+  <tr><td><code>CAN_QUEUE_FULL</code></td><td>Hàng đợi đầy: người gọi xử lý hàng đợi trước rồi gọi lại. Kết quả này <b>thắng</b> <code>CAN_OK</code> (có thể đã có vài frame vào hàng đợi trong lần gọi đó)</td></tr>
+</table>
+<ul>
+  <li><b>Frame budget</b> (<code>CAN_RX_FRAME_BUDGET</code>, mặc định 32): mỗi lần gọi xử lý tối đa chừng đó frame và tối đa <b>một vòng</b> qua các MB. Không để budget bằng số MB vì MB có thể có thêm frame mới ngay khi vừa đọc xong; vòng quét không có điểm dừng sẽ giữ CPU vô hạn nếu bus đầy tải.</li>
+  <li><b>Round-robin với <code>next_mb</code></b>: <code>next_mb</code> là MB sẽ được kiểm tra đầu tiên ở lần gọi sau. Nếu luôn bắt đầu từ MB0, MB0/MB1 liên tục có frame mới sẽ chiếm hết budget và MB2/MB3 bị bỏ đói.
+    Ví dụ 4 MB, budget 2, cả 4 đều FULL: lần 1 xử lý MB0, MB1, <code>next_mb = 2</code>; lần 2 xử lý MB2, MB3, <code>next_mb = 0</code>.</li>
+  <li><b>Chỉ cập nhật <code>next_mb</code> khi thực sự xử lý một frame</b>, bằng <code>mb + 1</code>. Nếu không MB nào có frame thì giữ nguyên, vì không có ai cần được công bằng.</li>
+  <li><b>Kiểm tra Queue đầy ở đầu mỗi vòng, trước khi đọc MB.</b> Nếu đọc rồi mới thấy đầy thì phải bỏ một frame đã lấy ra khỏi MB (mất ngay). Kiểm tra trước thì frame còn nằm trong MB, chỉ có thể bị ghi đè khi frame mới đến.</li>
+  <li><b>Overrun:</b> khi một MB đã FULL mà frame mới tới, CODE thành OVERRUN. Bộ đếm <code>CAN_GetRxOverrunCount()</code> đếm <b>số lần phát hiện</b>, không phải số frame mất thật.</li>
+</ul>
+
+<p><b>Lưu đồ:</b> <code>CAN_RxProcess()</code> (chế độ polling): frame budget, kiểm tra hàng đợi đầy trước khi đọc MB, round-robin bằng <code>s_nextMb</code>.</p>
+<div class="fc"><svg viewBox="0 0 770 730" xmlns="http://www.w3.org/2000/svg" role="img"><defs><marker id="ah4" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path class="fc-ah" d="M0,0 L10,5 L0,10 z"/></marker></defs><rect class="fc-group" x="14" y="152" width="742" height="498" rx="10"/><text class="fc-glabel" x="24" y="167">for i = 0 .. s_rxMbCount - 1   (tối đa một vòng)</text><line class="fc-arrow" x1="250" y1="44" x2="250" y2="74" marker-end="url(#ah4)"/><line class="fc-arrow" x1="250" y1="122" x2="250" y2="178" marker-end="url(#ah4)"/><line class="fc-arrow" x1="440" y1="214" x2="490" y2="214" marker-end="url(#ah4)"/><line class="fc-arrow" x1="250" y1="250" x2="250" y2="280" marker-end="url(#ah4)"/><line class="fc-arrow" x1="440" y1="316" x2="490" y2="316" marker-end="url(#ah4)"/><line class="fc-arrow" x1="250" y1="352" x2="250" y2="382" marker-end="url(#ah4)"/><line class="fc-arrow" x1="250" y1="418" x2="250" y2="448" marker-end="url(#ah4)"/><line class="fc-arrow" x1="440" y1="484" x2="490" y2="484" marker-end="url(#ah4)"/><line class="fc-arrow" x1="250" y1="520" x2="250" y2="550" marker-end="url(#ah4)"/><line class="fc-arrow" x1="250" y1="614" x2="250" y2="662" marker-end="url(#ah4)"/><rect class="fc-term " x="70" y="10" width="360" height="34" rx="17"/><text class="fc-text" text-anchor="middle"><tspan x="250" y="31">CAN_RxProcess()</tspan></text><rect class="fc-proc" x="60" y="74" width="380" height="48" rx="6"/><text class="fc-text" text-anchor="middle"><tspan x="250" y="94">start = s_nextMb;  processed = 0;</tspan><tspan x="250" y="110">status = CAN_NO_DATA</tspan></text><polygon class="fc-dec" points="250,178 440,214 250,250 60,214"/><text class="fc-text" text-anchor="middle"><tspan x="250" y="210">processed &lt;</tspan><tspan x="250" y="226">CAN_RX_FRAME_BUDGET?</tspan></text><rect class="fc-side fc-neutral" x="490" y="190" width="260" height="48" rx="6"/><text class="fc-text" text-anchor="middle"><tspan x="620" y="210">thoát vòng lặp</tspan><tspan x="620" y="226">(hết budget)</tspan></text><polygon class="fc-dec" points="250,280 440,316 250,352 60,316"/><text class="fc-text" text-anchor="middle"><tspan x="250" y="312">Hàng đợi đầy?</tspan><tspan x="250" y="328">(kiểm tra TRƯỚC khi đọc MB)</tspan></text><rect class="fc-side fc-err" x="490" y="292" width="260" height="48" rx="6"/><text class="fc-text" text-anchor="middle"><tspan x="620" y="312">status = CAN_QUEUE_FULL</tspan><tspan x="620" y="328">thoát vòng lặp</tspan></text><rect class="fc-proc" x="60" y="382" width="380" height="36" rx="6"/><text class="fc-text" text-anchor="middle"><tspan x="250" y="404">mb = (start + i) % s_rxMbCount</tspan></text><polygon class="fc-dec" points="250,448 440,484 250,520 60,484"/><text class="fc-text" text-anchor="middle"><tspan x="250" y="480">CAN_ReceivePolling(mb) ==</tspan><tspan x="250" y="496">CAN_OK?</tspan></text><rect class="fc-side fc-neutral" x="490" y="467" width="260" height="34" rx="6"/><text class="fc-text" text-anchor="middle"><tspan x="620" y="488">sang MB kế (i + 1)</tspan></text><rect class="fc-proc" x="60" y="550" width="380" height="64" rx="6"/><text class="fc-text" text-anchor="middle"><tspan x="250" y="570">CAN_RxQueue_Enqueue(message);  processed++;</tspan><tspan x="250" y="586">status = CAN_OK;  s_nextMb = (mb + 1) %</tspan><tspan x="250" y="602">s_rxMbCount</tspan></text><rect class="fc-term fc-ok" x="70" y="662" width="360" height="34" rx="17"/><text class="fc-text" text-anchor="middle"><tspan x="250" y="683">return status</tspan></text><text class="fc-lbl" x="446" y="209">không</text><text class="fc-lbl" x="258" y="264">có</text><text class="fc-lbl" x="446" y="311">có</text><text class="fc-lbl" x="258" y="366">không</text><text class="fc-lbl" x="446" y="479">không</text><text class="fc-lbl" x="258" y="534">có</text></svg></div>
+<h3>5.3 Các bước của <code>CAN_RxProcess()</code></h3>
+<ol class="steps">
+  <li>Lấy <code>start = s_nextMb</code>, <code>processed = 0</code>, trạng thái ban đầu <code>CAN_NO_DATA</code>.</li>
+  <li>Lặp <code>i = 0 .. s_rxMbCount-1</code> (tối đa một vòng) khi <code>processed &lt; CAN_RX_FRAME_BUDGET</code>.</li>
+  <li>Hàng đợi đầy thì trạng thái = <code>CAN_QUEUE_FULL</code> và thoát vòng lặp.
+    <span class="why">Phải ở đầu vòng lặp (theo quyết định của bạn), trước mọi lần chạm vào MB.</span></li>
+  <li><code>mb = (start + i) % s_rxMbCount</code>; gọi <code>CAN_ReceivePolling(mb, &amp;message)</code>. Kết quả khác <code>CAN_OK</code> thì sang MB kế (kể cả <code>CAN_ERROR</code>, hiện bị bỏ qua như MB rỗng).</li>
+  <li>Enqueue; <code>processed++</code>; trạng thái = <code>CAN_OK</code>; <code>s_nextMb = (mb+1) % s_rxMbCount</code>.
+    <span class="why">Enqueue không thể thất bại ở đây vì đã kiểm tra ở bước 3 và hàm này là producer duy nhất. Nhờ quy tắc "một MB, một bên đọc", mỗi MB được xử lý xong hẳn rồi mới sang MB khác (xem cạm bẫy khóa MB ở mục 3.5).</span></li>
+</ol>
+
+<h3>5.4 Hàng đợi SPSC (<code>can_rx_queue.c</code>)</h3>
+<pre><code>buffer[CAN_RX_QUEUE_SIZE]   (mặc định 8, chứa tối đa 7 frame)
+head : chỉ producer ghi      tail : chỉ consumer ghi
+rỗng:  head == tail          đầy:  (head+1) % SIZE == tail</code></pre>
+<table>
+  <tr><th>Hàm</th><th>Trình tự và memory order</th><th>Vì sao</th></tr>
+  <tr><td><code>Enqueue</code></td><td>đọc <code>head</code> (relaxed) &rarr; kiểm tra đầy (đọc <code>tail</code> acquire) &rarr; ghi slot &rarr; ghi <code>head</code> (<b>release</b>)</td><td>Phải ghi xong nội dung slot rồi mới "công bố" bằng <code>head</code>. Nếu <code>head</code> được thấy trước nội dung thì consumer đọc slot dở</td></tr>
+  <tr><td><code>Dequeue</code></td><td>đọc <code>tail</code> (relaxed) &rarr; đọc <code>head</code> (<b>acquire</b>) &rarr; copy slot ra &rarr; ghi <code>tail</code> (<b>release</b>)</td><td>Chỉ trả slot cho producer sau khi đã copy xong; acquire trên <code>head</code> bảo đảm nhìn thấy nội dung đã được release</td></tr>
+</table>
+<p>Một slot luôn để trống để phân biệt đầy với rỗng mà không cần biến đếm. <code>head</code>/<code>tail</code> là <code>_Atomic uint32_t</code>, vì <code>volatile</code> không giữ thứ tự giữa phép ghi slot (biến thường) và phép ghi <code>head</code> (CLAUDE.md: <code>volatile</code> không giải quyết mọi vấn đề concurrency). Hàng đợi chỉ an toàn khi đúng một producer và một consumer.</p>
+
+<h3>5.5 Hạn chế</h3>
+<ul>
+  <li><code>CAN_ERROR</code> từ <code>CAN_ReceivePolling()</code> (ví dụ BUSY quá hạn) bị bỏ qua như MB rỗng; MB đó được thử lại ở lần sau vì IFLAG giữ nguyên.</li>
+  <li>Chỉ MB0–31 (IFLAG1). <code>s_rxMbCount</code> và <code>s_nextMb</code> là biến tĩnh thường: giả định một ngữ cảnh gọi.</li>
+  <li>Kích thước hàng đợi 8 là giá trị mặc định, chưa tính theo tải thực tế.</li>
+  <li>Test: <code>can/tests/test_can_rx_process.c</code> (ReceivePolling giả, build với <code>-DCAN_RX_FRAME_BUDGET=2U</code>) kiểm tra budget, round-robin, Queue đầy.</li>
+</ul>
+
+<h3>5.6 Tự kiểm tra</h3>
+<details><summary>1. Vì sao kiểm tra Queue đầy trước khi đọc MB, không sau?</summary>Đọc MB là lấy frame ra khỏi MB (xóa cờ, mở khóa). Nếu hàng đợi đầy thì frame vừa lấy không có chỗ và mất ngay. Kiểm tra trước thì frame còn nằm trong MB.</details>
+<details><summary>2. Round-robin giải quyết vấn đề gì?</summary>MB đầu danh sách liên tục có frame mới sẽ chiếm hết budget và làm các MB sau bị bỏ đói. <code>next_mb</code> luân phiên điểm bắt đầu.</details>
+<details><summary>3. Vì sao <code>head</code> cần release mà bộ đếm overrun chỉ cần <code>volatile</code>?</summary><code>head</code> công bố dữ liệu khác (nội dung slot) nên cần thứ tự; bộ đếm là con số đứng một mình, chỉ cần mỗi lần đọc thấy giá trị mới.</details>
+
+<!-- =========================================================== -->
+
+</div>
+<div class="panel" id="tab-isr" role="tabpanel">
+<h2 id="rx-isr">6. RX: ngắt (ISR)</h2>
+
+<div class="callout warn">
+<b>Trạng thái (2026-12-24): đã có code, host test PASS, build ARM 0 cảnh báo. CHƯA chạy trên board.</b> Phần NVIC dựa trên kiến thức chung Cortex-M, chưa đối chiếu tài liệu S32K344 (mục 6.10). Che ngắt theo từng hàng đợi (mục 6.9) mới là hướng thiết kế, chưa có code.
+</div>
+
+<h3>6.1 Trách nhiệm</h3>
+<p>Khi có frame vào RX MB, ISR đưa frame vào hàng đợi ngay, không cần ứng dụng gọi định kỳ. ISR phải <b>ngắn và có thời gian chạy dự đoán được</b>: nó chen ngang <code>main</code> ở bất kỳ lệnh nào, nên việc nó chiếm CPU lâu làm trễ mọi thứ khác.</p>
+<pre><code>Bus CAN
+  | phần cứng ghi frame vào MB n, set IFLAG1 bit n
+  v
+FlexCAN0_1_IRQHandler()            can/src/can_receive.c      (ISR, IRQ 110)
+  | chụp IFLAG1 &amp; IMASK1, duyệt MB thấp -&gt; cao, mỗi MB tối đa 1 frame
+  | đọc MB bằng CAN_ReadRxMb()     can/src/can_receive.c      (lõi dùng chung với polling)
+  v
+g_canRxQueue  (8 ô, chứa 7 frame)  can/src/can_rx_process.c   (nội bộ driver)
+  v
+CAN_ReceiveMessage(&amp;msg)           can/src/can_rx_process.c   (API công khai)
+  | Dequeue, rồi bật lại ngắt nếu đang bị che
+  v
+main.c xử lý msg</code></pre>
+
+<h3>6.2 Nguồn ngắt, thanh ghi và vector</h3>
+<table>
+  <tr><th>Mục</th><th>Giá trị</th><th>Nguồn</th></tr>
+  <tr><td>IMASK1</td><td>offset <code>0x28</code>, bit <i>n</i> = cho phép ngắt của MB<i>n</i> (MB0–31)</td><td><span class="tag rm">RM &sect;73.6.2.11, p.3151</span></td></tr>
+  <tr><td>IFLAG1</td><td>offset <code>0x30</code>; yêu cầu ngắt của MB<i>n</i> tồn tại khi IFLAG1 bit <i>n</i> = 1 <b>và</b> IMASK1 bit <i>n</i> = 1</td><td><span class="tag rm">RM</span>: nếu IFLAG đang set, ghi IMASK có thể set hoặc xóa yêu cầu ngắt</td></tr>
+  <tr><td><b>FlexCAN0_1</b>: ngắt MB 0–31</td><td>vector <b>126</b>, IRQ <b>110</b>, địa chỉ vector <code>0x1F8</code></td><td><span class="tag rm">docs/05, S32K3xx_interrupt_map.xlsx</span></td></tr>
+  <tr><td>FlexCAN0_0: bus-off / lỗi</td><td>vector 125, IRQ 109 (chưa dùng)</td><td><span class="tag rm">docs/05</span></td></tr>
+  <tr><td>FlexCAN0_2: MB 32–63</td><td>vector 127, IRQ 111 (chưa dùng)</td><td><span class="tag rm">docs/05</span></td></tr>
+  <tr><td>NVIC ISER / ICER</td><td><code>0xE000E100 + 4*(irq/32)</code> / <code>0xE000E180 + 4*(irq/32)</code>; bit <code>irq % 32</code>; sau khi tắt có <code>DSB</code> + <code>ISB</code></td><td><span class="tag gen">Kiến thức chung ARMv7-M</span> <span class="tag unv">Chưa đối chiếu tài liệu S32K344</span></td></tr>
+  <tr><td>Mức ưu tiên NVIC</td><td>để mặc định, không ghi</td><td><span class="tag unv">Chưa xác minh</span></td></tr>
+  <tr><td>Bảng vector</td><td><code>startup.S</code>: sau SysTick có 110 ô <code>Fault_Handler</code>, rồi <code>FlexCAN0_1_IRQHandler</code>. Đã kiểm tra trên file <code>.elf</code>: ô ở <code>0x4005F8</code> = <code>0x004010B5</code> (địa chỉ handler | bit Thumb)</td><td>Kiểm tra bằng build ARM ngoài project</td></tr>
+</table>
+
+<h3>6.3 API và cách chọn chế độ</h3>
+<pre><code>/* can/include/can_types.h */
+typedef enum
+{
+    CAN_RX_MODE_POLLING   = 0,   /* mặc định: app gọi CAN_RxProcess() */
+    CAN_RX_MODE_INTERRUPT = 1    /* ISR (IRQ 110) đổ frame vào hàng đợi */
+} CAN_RxModeType;
+
+/* can/include/can.h : trường cuối của CAN_ConfigType */
+CAN_RxModeType rxMode;           /* không gán (= 0) thì là polling, cấu hình cũ chạy như cũ */
+
+/* can/include/can_rx.h : đường đọc DUY NHẤT cho app, ở cả hai chế độ */
+CAN_StatusType CAN_ReceiveMessage(CAN_MessageType *message);</code></pre>
+<table>
+  <tr><th>Hàm</th><th>Polling</th><th>Interrupt</th></tr>
+  <tr><td><code>CAN_RxProcess()</code></td><td>App gọi định kỳ: đọc MB, đổ vào hàng đợi</td><td>Trả <code>CAN_ERROR</code>, không chạm MB (chặn gọi nhầm)</td></tr>
+  <tr><td><code>CAN_ReceiveMessage()</code></td><td>Chỉ Dequeue</td><td>Dequeue, rồi bật lại IMASK nếu đang bị che</td></tr>
+  <tr><td>Kết quả</td><td colspan="2"><code>CAN_OK</code> có frame · <code>CAN_NO_DATA</code> hàng đợi rỗng · <code>CAN_INVALID_PARAM</code> con trỏ NULL</td></tr>
+</table>
+<p><code>g_canRxQueue</code> không còn công khai: khai báo đã chuyển sang <code>can/private/can_rx_internal.h</code>, để app không thể Dequeue mà quên bật lại ngắt.</p>
+<p>Cách dùng trong <code>s32ds/S32K344_CAN_Driver/src/main.c</code>. Macro <code>APP_RX_INTERRUPT</code> là số (mặc định 1), vì <code>#if</code> không thấy giá trị enum. Build với <code>-DAPP_RX_INTERRUPT=0</code> để về polling.</p>
+<pre><code>.rxMode = (APP_RX_INTERRUPT != 0) ? CAN_RX_MODE_INTERRUPT : CAN_RX_MODE_POLLING,
+...
+CAN_Init(&amp;config);
+Board_TickInit();
+Board_InterruptsEnable();      /* cpsie i: Reset_Handler đã cpsid i, thiếu dòng này ISR không bao giờ chạy */
+
+for (;;)
+{
+#if (APP_RX_INTERRUPT == 0)
+    (void)CAN_RxProcess();
+#endif
+    while (CAN_ReceiveMessage(&amp;message) == CAN_OK) { /* xử lý frame */ }
+}</code></pre>
+
+<h3>6.4 Các quyết định đã chốt và lý do</h3>
+<table>
+  <tr><th>Tình huống / chủ đề</th><th>Quyết định</th><th>Lý do</th></tr>
+  <tr><td>Mỗi MB ai đọc?</td><td>Đúng một bên. Chế độ ngắt: ISR; chế độ polling: <code>main</code></td><td>Hai bên cùng đọc một MB nghĩa là hàng đợi có hai producer, phá giả định SPSC</td></tr>
+  <tr><td>Thứ tự quét</td><td>Chụp <code>pending = IFLAG1 &amp; IMASK1 &amp; s_rxMbMask</code> <b>một lần</b>, duyệt MB thấp &rarr; cao, mỗi MB tối đa 1 frame mỗi lần vào ISR</td><td>MB số nhỏ được phục vụ trước: quy ước đặt message quan trọng vào MB thấp</td></tr>
+  <tr><td>Không budget, không <code>s_nextMb</code></td><td>ISR không có frame budget và không quét vòng tròn</td><td>Vòng quét không bao giờ bị cắt giữa chừng (tối đa một lượt qua các MB có cờ), nên không MB nào bị bỏ đói. Lý do không phải là "MB có ưu tiên"</td></tr>
+  <tr><td>MB đang BUSY</td><td><code>CAN_ReadRxMb(mb, &amp;msg, false)</code> trả <code>CAN_BUSY</code> ngay, không khóa MB, giữ IFLAG</td><td>Vòng chờ trong ISR chặn <code>main</code> và các ngắt khác. Cờ còn set nên ISR vào lại và đọc sau</td></tr>
+  <tr><td>Hàng đợi đầy</td><td>ISR <b>không đọc MB</b>, xóa <b>các bit RX</b> trong IMASK1 (<code>&amp;= ~s_rxMbMask</code>), <code>break</code></td><td>Frame vẫn nằm trong MB, chưa mất. Không che thì cờ còn set làm ISR vào lại liên tục, <code>main</code> không chạy để Dequeue: livelock</td></tr>
+  <tr><td>Biết "đang bị che" bằng gì</td><td><b>Không có cờ riêng</b> (đã bỏ <code>s_rxMasked</code>). Đang bị che &hArr; <code>(IMASK1 &amp; s_rxMbMask) == 0</code></td><td>Một nguồn sự thật duy nhất, không thể lệch nhau. Chỉ ISR xóa các bit này (cùng lúc), chỉ <code>main</code> bật lại</td></tr>
+  <tr><td>Bật lại IMASK</td><td><code>CAN_ReceiveMessage()</code>: (a) Dequeue, <b>rồi</b> (b) <code>CAN_RxIrq_ResumeIfMasked()</code></td><td>Làm hàng đợi có chỗ trước rồi mới mở ngắt, để ISR vào là có chỗ nhận. Gói vào đúng hàm đọc nên người dùng không thể quên</td></tr>
+  <tr><td>Sửa IMASK1 từ <code>main</code></td><td>Vùng găng: nhớ trạng thái IRQ 110, tắt riêng IRQ 110 (ICER + DSB + ISB), read-modify-write IMASK1, khôi phục</td><td>IMASK1 là thanh ghi đọc-ghi thường; ISR chen giữa thì lần ghi của nó bị ghi đè (lost update). Chỉ chặn IRQ 110 để SysTick và ngắt khác không bị ảnh hưởng</td></tr>
+  <tr><td>Bộ đếm overrun</td><td><code>static volatile uint32_t s_rxOverrunCount</code>, chỉ một bên ghi</td><td>Không dữ liệu nào phụ thuộc vào nó nên không cần release/acquire; chỉ cần compiler không giữ giá trị cũ</td></tr>
+  <tr><td>Bit IMASK nào được bật</td><td>Chỉ MB RX (MB0..rxCount-1). TX MB không sinh ngắt</td><td>Layout RX trước, TX sau (mục 1.3)</td></tr>
+  <tr><td>Thứ tự trong <code>CAN_Init()</code></td><td>Đầu hàm: <code>CAN_RxIrq_Stop()</code>. Cuối hàm (sau khi ra Freeze): <code>CAN_RxProcess_Init()</code> (hàng đợi sẵn sàng) &rarr; NVIC bật IRQ 110 &rarr; <code>IMASK1 |= s_rxMbMask</code></td><td>Init lại giữa chừng không để ISR cũ chạy trên cấu hình đang đổi; ISR không bao giờ chạy khi hàng đợi chưa khởi tạo</td></tr>
+</table>
+
+<h3>6.5 Lưu đồ (theo code)</h3>
+<p><b>Lưu đồ 1:</b> <code>FlexCAN0_1_IRQHandler()</code> trong <code>can/src/can_receive.c</code>.</p>
+<div class="fc"><svg viewBox="0 0 770 770" xmlns="http://www.w3.org/2000/svg" role="img"><defs><marker id="ah5" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path class="fc-ah" d="M0,0 L10,5 L0,10 z"/></marker></defs>
+<rect class="fc-group" x="14" y="152" width="742" height="528" rx="10"/><text class="fc-glabel" x="262" y="167">for (mb = 0; pending != 0; mb++, pending &gt;&gt;= 1)</text>
+<line class="fc-arrow" x1="250" y1="44" x2="250" y2="74" marker-end="url(#ah5)"/>
+<line class="fc-arrow" x1="250" y1="122" x2="250" y2="178" marker-end="url(#ah5)"/>
+<line class="fc-arrow" x1="440" y1="214" x2="490" y2="214" marker-end="url(#ah5)"/>
+<line class="fc-arrow" x1="250" y1="250" x2="250" y2="280" marker-end="url(#ah5)"/>
+<line class="fc-arrow" x1="440" y1="316" x2="490" y2="316" marker-end="url(#ah5)"/>
+<line class="fc-arrow" x1="250" y1="352" x2="250" y2="382" marker-end="url(#ah5)"/>
+<line class="fc-arrow" x1="250" y1="430" x2="250" y2="460" marker-end="url(#ah5)"/>
+<line class="fc-arrow" x1="440" y1="496" x2="490" y2="496" marker-end="url(#ah5)"/>
+<line class="fc-arrow" x1="250" y1="532" x2="250" y2="562" marker-end="url(#ah5)"/>
+<line class="fc-arrow" x1="250" y1="598" x2="250" y2="628" marker-end="url(#ah5)"/>
+<line class="fc-arrow" x1="250" y1="664" x2="250" y2="712" marker-end="url(#ah5)"/>
+<rect class="fc-term " x="70" y="10" width="360" height="34" rx="17"/><text class="fc-text" text-anchor="middle"><tspan x="250" y="31">FlexCAN0_1_IRQHandler()   (IRQ 110)</tspan></text>
+<rect class="fc-proc" x="60" y="74" width="380" height="48" rx="6"/><text class="fc-text" text-anchor="middle"><tspan x="250" y="94">pending = IFLAG1 &amp; IMASK1 &amp; s_rxMbMask</tspan><tspan x="250" y="110">chụp MỘT lần khi vào ISR</tspan></text>
+<polygon class="fc-dec" points="250,178 440,214 250,250 60,214"/><text class="fc-text" text-anchor="middle"><tspan x="250" y="218">bit 0 của pending = 1?</tspan></text>
+<rect class="fc-side fc-neutral" x="490" y="197" width="260" height="34" rx="6"/><text class="fc-text" text-anchor="middle"><tspan x="620" y="218">MB này không có frame → MB kế</tspan></text>
+<polygon class="fc-dec" points="250,280 440,316 250,352 60,316"/><text class="fc-text" text-anchor="middle"><tspan x="250" y="312">Hàng đợi đầy?</tspan><tspan x="250" y="328">(kiểm tra TRƯỚC khi đọc MB)</tspan></text>
+<rect class="fc-side fc-err" x="490" y="284" width="260" height="64" rx="6"/><text class="fc-text" text-anchor="middle"><tspan x="620" y="304">IMASK1 &amp;= ~s_rxMbMask</tspan><tspan x="620" y="320">break — frame NẰM LẠI trong MB</tspan><tspan x="620" y="336">IFLAG vẫn = 1</tspan></text>
+<rect class="fc-proc" x="60" y="382" width="380" height="48" rx="6"/><text class="fc-text" text-anchor="middle"><tspan x="250" y="402">CAN_ReadRxMb(mb, &amp;message, false)</tspan><tspan x="250" y="418">false = không chờ BUSY</tspan></text>
+<polygon class="fc-dec" points="250,460 440,496 250,532 60,496"/><text class="fc-text" text-anchor="middle"><tspan x="250" y="500">kết quả == CAN_OK?</tspan></text>
+<rect class="fc-side fc-neutral" x="490" y="472" width="260" height="48" rx="6"/><text class="fc-text" text-anchor="middle"><tspan x="620" y="492">CAN_BUSY: bỏ qua, IFLAG giữ</tspan><tspan x="620" y="508">→ ISR vào lại, đọc sau → MB kế</tspan></text>
+<rect class="fc-proc" x="60" y="562" width="380" height="36" rx="6"/><text class="fc-text" text-anchor="middle"><tspan x="250" y="584">CAN_RxQueue_Enqueue(&amp;g_canRxQueue, &amp;message)</tspan></text>
+<rect class="fc-proc" x="60" y="628" width="380" height="36" rx="6"/><text class="fc-text" text-anchor="middle"><tspan x="250" y="650">mb++, pending &gt;&gt;= 1   (lặp khi pending != 0)</tspan></text>
+<rect class="fc-term fc-ok" x="70" y="712" width="360" height="34" rx="17"/><text class="fc-text" text-anchor="middle"><tspan x="250" y="733">return khỏi ISR</tspan></text>
+<text class="fc-lbl" x="446" y="209">không</text><text class="fc-lbl" x="258" y="264">có</text><text class="fc-lbl" x="446" y="311">có</text><text class="fc-lbl" x="258" y="366">không</text><text class="fc-lbl" x="446" y="491">không</text><text class="fc-lbl" x="258" y="546">có</text></svg></div>
+
+<p><b>Lưu đồ 2:</b> <code>CAN_ReceiveMessage()</code> trong <code>can/src/can_rx_process.c</code>.</p>
+<div class="fc"><svg viewBox="0 0 770 490" xmlns="http://www.w3.org/2000/svg" role="img"><defs><marker id="ah6" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path class="fc-ah" d="M0,0 L10,5 L0,10 z"/></marker></defs>
+<line class="fc-arrow" x1="250" y1="44" x2="250" y2="74" marker-end="url(#ah6)"/>
+<line class="fc-arrow" x1="440" y1="110" x2="490" y2="110" marker-end="url(#ah6)"/>
+<line class="fc-arrow" x1="250" y1="146" x2="250" y2="176" marker-end="url(#ah6)"/>
+<line class="fc-arrow" x1="250" y1="224" x2="250" y2="254" marker-end="url(#ah6)"/>
+<line class="fc-arrow" x1="440" y1="290" x2="490" y2="290" marker-end="url(#ah6)"/>
+<line class="fc-arrow" x1="250" y1="326" x2="250" y2="356" marker-end="url(#ah6)"/>
+<line class="fc-arrow" x1="250" y1="404" x2="250" y2="434" marker-end="url(#ah6)"/>
+<rect class="fc-term " x="70" y="10" width="360" height="34" rx="17"/><text class="fc-text" text-anchor="middle"><tspan x="250" y="31">CAN_ReceiveMessage(message)</tspan></text>
+<polygon class="fc-dec" points="250,74 440,110 250,146 60,110"/><text class="fc-text" text-anchor="middle"><tspan x="250" y="114">message != NULL?</tspan></text>
+<rect class="fc-side fc-err" x="490" y="93" width="260" height="34" rx="6"/><text class="fc-text" text-anchor="middle"><tspan x="620" y="114">return CAN_INVALID_PARAM</tspan></text>
+<rect class="fc-proc" x="60" y="176" width="380" height="48" rx="6"/><text class="fc-text" text-anchor="middle"><tspan x="250" y="196">(a) received = CAN_RxQueue_Dequeue(...)</tspan><tspan x="250" y="212">làm hàng đợi có chỗ TRƯỚC</tspan></text>
+<polygon class="fc-dec" points="250,254 440,290 250,326 60,290"/><text class="fc-text" text-anchor="middle"><tspan x="250" y="294">s_rxMode == INTERRUPT?</tspan></text>
+<rect class="fc-side fc-neutral" x="490" y="273" width="260" height="34" rx="6"/><text class="fc-text" text-anchor="middle"><tspan x="620" y="294">polling: bỏ bước (b), tới return</tspan></text>
+<rect class="fc-proc" x="60" y="356" width="380" height="48" rx="6"/><text class="fc-text" text-anchor="middle"><tspan x="250" y="376">(b) CAN_RxIrq_ResumeIfMasked()</tspan><tspan x="250" y="392">(lưu đồ 3, can_receive.c)</tspan></text>
+<rect class="fc-term fc-ok" x="70" y="434" width="360" height="34" rx="17"/><text class="fc-text" text-anchor="middle"><tspan x="250" y="455">return received ? CAN_OK : CAN_NO_DATA</tspan></text>
+<text class="fc-lbl" x="446" y="105">không</text><text class="fc-lbl" x="258" y="160">có</text><text class="fc-lbl" x="446" y="285">không</text><text class="fc-lbl" x="258" y="340">có</text></svg></div>
+
+<p><b>Lưu đồ 3:</b> <code>CAN_RxIrq_ResumeIfMasked()</code> trong <code>can/src/can_receive.c</code>: vùng găng chỉ chặn IRQ 110.</p>
+<div class="fc"><svg viewBox="0 0 770 560" xmlns="http://www.w3.org/2000/svg" role="img"><defs><marker id="ah9" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path class="fc-ah" d="M0,0 L10,5 L0,10 z"/></marker></defs>
+<line class="fc-arrow" x1="250" y1="44" x2="250" y2="74" marker-end="url(#ah9)"/>
+<line class="fc-arrow" x1="440" y1="110" x2="490" y2="110" marker-end="url(#ah9)"/>
+<line class="fc-arrow" x1="250" y1="146" x2="250" y2="176" marker-end="url(#ah9)"/>
+<line class="fc-arrow" x1="250" y1="224" x2="250" y2="254" marker-end="url(#ah9)"/>
+<line class="fc-arrow" x1="250" y1="290" x2="250" y2="320" marker-end="url(#ah9)"/>
+<line class="fc-arrow" x1="440" y1="356" x2="490" y2="356" marker-end="url(#ah9)"/>
+<line class="fc-arrow" x1="250" y1="392" x2="250" y2="422" marker-end="url(#ah9)"/>
+<line class="fc-arrow" x1="250" y1="470" x2="250" y2="500" marker-end="url(#ah9)"/>
+<rect class="fc-term " x="70" y="10" width="360" height="34" rx="17"/><text class="fc-text" text-anchor="middle"><tspan x="250" y="31">CAN_RxIrq_ResumeIfMasked()</tspan></text>
+<polygon class="fc-dec" points="250,74 440,110 250,146 60,110"/><text class="fc-text" text-anchor="middle"><tspan x="250" y="106">(IMASK1 &amp; s_rxMbMask) == 0 ?</tspan><tspan x="250" y="122">= đang bị che?</tspan></text>
+<rect class="fc-side fc-ok" x="490" y="93" width="260" height="34" rx="6"/><text class="fc-text" text-anchor="middle"><tspan x="620" y="114">không bị che → return</tspan></text>
+<rect class="fc-proc" x="60" y="176" width="380" height="48" rx="6"/><text class="fc-text" text-anchor="middle"><tspan x="250" y="196">wasEnabled = CAN_IrqIsEnabled()</tspan><tspan x="250" y="212">CAN_IrqDisable(): ICER + DSB + ISB</tspan></text>
+<rect class="fc-proc" x="60" y="254" width="380" height="36" rx="6"/><text class="fc-text" text-anchor="middle"><tspan x="250" y="276">IMASK1 = IMASK1 | s_rxMbMask   (ISR không chen được)</tspan></text>
+<polygon class="fc-dec" points="250,320 440,356 250,392 60,356"/><text class="fc-text" text-anchor="middle"><tspan x="250" y="360">wasEnabled?</tspan></text>
+<rect class="fc-side fc-neutral" x="490" y="339" width="260" height="34" rx="6"/><text class="fc-text" text-anchor="middle"><tspan x="620" y="360">giữ IRQ tắt như trước → return</tspan></text>
+<rect class="fc-proc" x="60" y="422" width="380" height="48" rx="6"/><text class="fc-text" text-anchor="middle"><tspan x="250" y="442">CAN_IrqEnable(): ISER</tspan><tspan x="250" y="458">IFLAG còn = 1 → ISR chạy ngay sau đây</tspan></text>
+<rect class="fc-term fc-ok" x="70" y="500" width="360" height="34" rx="17"/><text class="fc-text" text-anchor="middle"><tspan x="250" y="521">return</tspan></text>
+<text class="fc-lbl" x="446" y="105">không</text><text class="fc-lbl" x="258" y="160">có</text><text class="fc-lbl" x="446" y="351">không</text><text class="fc-lbl" x="258" y="406">có</text></svg></div>
+
+<h3>6.6 Ví dụ theo thời gian: hàng đợi đầy rồi hồi phục</h3>
+<p><span class="tag gen">Giả định minh họa</span> 2 RX MB (<code>s_rxMbMask = 0b11</code>), hàng đợi 7 frame. Đây chính là kịch bản của test <code>TestInterrupt</code>.</p>
+<pre><code>Bước  Sự kiện                         Hàng đợi   IMASK1 bit1..0   MB0            ISR?
+ 1    7 frame tới lần lượt             0 -&gt; 7     11               rỗng           chạy 7 lần, mỗi lần Enqueue 1
+ 2    frame thứ 8 (0x77) vào MB0       7 (ĐẦY)    11               FULL, IFLAG=1  chạy: thấy đầy -&gt; che
+ 3    ISR che ngắt RX                  7          00               FULL, IFLAG=1  không còn yêu cầu ngắt
+      (frame 0x77 vẫn nằm trong MB0, CHƯA MẤT; chỉ mất nếu frame thứ 9 tới MB0 -&gt; OVERRUN)
+ 4    main: CAN_ReceiveMessage()       6          00 -&gt; 11         FULL, IFLAG=1  (a) Dequeue, (b) bật lại
+ 5    IFLAG=1 &amp; IMASK=1                6 -&gt; 7     11               rỗng           chạy ngay: Enqueue 0x77
+ 6    main đọc tiếp                    ...                                         thứ tự nhận: 0..6, 0x77</code></pre>
+
+<h3>6.7 Code</h3>
+<table>
+  <tr><th>File</th><th>Nội dung liên quan đến ngắt</th></tr>
+  <tr><td><code>can/include/can_types.h</code></td><td>enum <code>CAN_RxModeType</code></td></tr>
+  <tr><td><code>can/include/can.h</code></td><td>trường <code>rxMode</code> trong <code>CAN_ConfigType</code></td></tr>
+  <tr><td><code>can/include/can_rx.h</code></td><td><code>CAN_ReceiveMessage()</code>; ghi chú <code>CAN_RxProcess()</code> trả <code>CAN_ERROR</code> ở chế độ ngắt</td></tr>
+  <tr><td><code>can/private/can_rx_internal.h</code> (mới)</td><td>Chỉ dùng trong driver và test: <code>g_canRxQueue</code>, <code>CAN_RxProcess_Init(count, mode)</code>, <code>CAN_ReadRxMb()</code>, <code>CAN_RxIrq_Start/Stop/ResumeIfMasked()</code>, <code>FlexCAN0_1_IRQHandler()</code></td></tr>
+  <tr><td><code>can/private/can_regs.h</code></td><td><code>CAN_MB_IRQ 110</code>; <code>CAN_IrqIsEnabled/Enable/Disable()</code> ghi NVIC (bản host test do test tự cung cấp)</td></tr>
+  <tr><td><code>can/src/can_receive.c</code></td><td><code>CAN_ReadRxMb()</code> (lõi đọc 1 MB), <code>s_rxMbMask</code>, ISR, Start/Stop/ResumeIfMasked</td></tr>
+  <tr><td><code>can/src/can_rx_process.c</code></td><td><code>g_canRxQueue</code>, <code>s_rxMode</code>, <code>CAN_ReceiveMessage()</code></td></tr>
+  <tr><td><code>can/src/can.c</code></td><td><code>CAN_Init()</code>: kiểm tra <code>rxMode</code>, Stop ở đầu, Start ở cuối</td></tr>
+  <tr><td><code>s32ds/.../startup/startup.S</code>, <code>board/board.c/h</code>, <code>src/main.c</code></td><td>Bảng vector, <code>Board_InterruptsEnable()</code>, macro <code>APP_RX_INTERRUPT</code></td></tr>
+</table>
+<p>ISR (<code>can/src/can_receive.c</code>):</p>
+<pre><code>void FlexCAN0_1_IRQHandler(void)
+{
+    /* Snapshot once; each MB gives at most one frame per entry, lowest MB first. */
+    uint32_t pending = CAN_ReadReg(CAN_IFLAG1_OFFSET) &amp; CAN_ReadReg(CAN_IMASK1_OFFSET) &amp; s_rxMbMask;
+
+    for (uint8_t mb = 0U; pending != 0U; mb++, pending &gt;&gt;= 1)
+    {
+        if ((pending &amp; 1U) == 0U) { continue; }
+
+        /* No place: leave the frame in the MB and stop the requests (no livelock). */
+        if (CAN_RxQueue_IsFull(&amp;g_canRxQueue))
+        {
+            CAN_WriteReg(CAN_IMASK1_OFFSET, CAN_ReadReg(CAN_IMASK1_OFFSET) &amp; ~s_rxMbMask);
+            break;
+        }
+
+        CAN_MessageType message;
+        /* CAN_BUSY: skip, the flag stays and brings the ISR back. */
+        if (CAN_ReadRxMb(mb, &amp;message, false) == CAN_OK)
+        {
+            (void)CAN_RxQueue_Enqueue(&amp;g_canRxQueue, &amp;message);
+        }
+    }
+}</code></pre>
+<p>Bật lại ngắt (<code>can/src/can_receive.c</code>) và hàm đọc công khai (<code>can/src/can_rx_process.c</code>):</p>
+<pre><code>void CAN_RxIrq_ResumeIfMasked(void)
+{
+    if ((s_rxMbMask == 0U) || ((CAN_ReadReg(CAN_IMASK1_OFFSET) &amp; s_rxMbMask) != 0U)) { return; }
+
+    bool wasEnabled = CAN_IrqIsEnabled();
+    CAN_IrqDisable();                                   /* chỉ IRQ 110 */
+    CAN_WriteReg(CAN_IMASK1_OFFSET, CAN_ReadReg(CAN_IMASK1_OFFSET) | s_rxMbMask);
+    if (wasEnabled) { CAN_IrqEnable(); }                /* cờ còn set -&gt; ISR chạy ngay */
+}
+
+CAN_StatusType CAN_ReceiveMessage(CAN_MessageType *message)
+{
+    if (message == NULL) { return CAN_INVALID_PARAM; }
+
+    bool received = CAN_RxQueue_Dequeue(&amp;g_canRxQueue, message);   /* (a) */
+    if (s_rxMode == CAN_RX_MODE_INTERRUPT) { CAN_RxIrq_ResumeIfMasked(); }   /* (b) */
+    return received ? CAN_OK : CAN_NO_DATA;
+}</code></pre>
+<p>Đọc "đang bị che" mà không vào vùng găng là an toàn: chỉ <code>main</code> bật các bit này lên, nên nếu <code>main</code> thấy chúng đang bật thì không ai khác có thể đổi chúng từ 0 thành 1 sau lưng nó. ISR có thể xóa chúng ngay sau khi kiểm tra, nhưng khi đó lần gọi <code>CAN_ReceiveMessage()</code> sau sẽ bật lại.</p>
+
+<h3>6.8 Kiểm thử</h3>
+<table>
+  <tr><th>Mức</th><th>Nội dung</th><th>Kết quả</th></tr>
+  <tr><td>Host, <code>can/tests/test_can_driver.c</code> (<code>TestInterrupt</code>, NVIC mô phỏng)</td><td>Init chế độ ngắt: IRQ bật, IMASK1 = 0x3, <code>CAN_RxProcess()</code> trả ERROR · một frame qua ISR · hai MB cùng chờ: MB0 trước MB1 · MB BUSY: giữ cờ, đọc khi hết BUSY · đầy: frame 8 nằm lại MB0, IMASK RX = 0, không còn yêu cầu · <code>CAN_ReceiveMessage()</code> bật lại IMASK trong vùng găng, ISR chạy · thứ tự 0..6 rồi 0x77 · Init lại polling: tắt IRQ và IMASK · Init từ chối <code>rxMode = 2</code></td><td>PASS (gcc, <code>-Wall -Wextra -Wpedantic -Werror</code>)</td></tr>
+  <tr><td>Host, <code>can/tests/test_can_rx_process.c</code></td><td><code>CAN_ReceiveMessage(NULL)</code>, hàng đợi rỗng, đọc ở polling (không gọi resume), ở chế độ ngắt <code>CAN_RxProcess()</code> trả ERROR và không chạm MB, resume được gọi 1 lần</td><td>PASS</td></tr>
+  <tr><td>Thử làm hỏng có chủ ý</td><td>Bỏ lệnh che IMASK trong ISR; bỏ vùng găng trong ResumeIfMasked</td><td>Test báo lỗi đúng chỗ cả hai</td></tr>
+  <tr><td>Build ARM (gcc 10.2, cờ của project, ngoài S32DS)</td><td>3 vai trò (LOOPBACK/SENDER/RECEIVER) × 2 chế độ</td><td>6/6 build, 0 cảnh báo; vector 126 trỏ đúng handler</td></tr>
+  <tr><td>Board</td><td>LOOPBACK rồi SENDER + RECEIVER ở chế độ ngắt</td><td><span class="tag unv">Chưa chạy</span></td></tr>
+</table>
+
+<h3>6.9 Hướng tiếp theo: che ngắt theo từng hàng đợi (chưa có code)</h3>
+<div class="callout warn"><b>Hướng đã chọn, chưa có code.</b> Đã chốt: hàng đợi ưu tiên cho STOP (ưu tiên tuyệt đối), che/bật theo <code>qmask[q]</code>, không dùng cờ riêng. Chưa chốt: cấu trúc config cụ thể. Các MB, <code>qIndex</code> và số hàng đợi dưới đây là <b>giả định minh họa</b>, không phải cấu hình thật (đã chốt: ADJUST chỉ dùng một MB; MB2 ở đây chỉ để minh họa một hàng đợi có nhiều MB). Ý tưởng: mỗi MB RX thuộc một hàng đợi; ISR và <code>CAN_ReceiveMessage()</code> che/bật ngắt <b>theo từng hàng đợi</b>, và trạng thái "đang bị che" suy ra từ chính IMASK1.</div>
+<p><b>Sơ đồ 1:</b> mỗi MB RX trỏ tới một hàng đợi qua <code>qIndex</code>; <code>qmask[q]</code> tính một lần trong <code>CAN_Init()</code>.</p>
+<div class="fc"><svg viewBox="0 0 770 350" xmlns="http://www.w3.org/2000/svg" role="img"><defs><marker id="ah7" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path class="fc-ah" d="M0,0 L10,5 L0,10 z"/></marker></defs>
+<rect class="fc-proc" x="20" y="50" width="170" height="44" rx="6"/><text class="fc-text" text-anchor="middle"><tspan x="105" y="68">MB0 (RX)</tspan><tspan x="105" y="85">ID lệnh STOP</tspan></text>
+<rect class="fc-proc" x="20" y="120" width="170" height="44" rx="6"/><text class="fc-text" text-anchor="middle"><tspan x="105" y="138">MB1 (RX)</tspan><tspan x="105" y="155">ID lệnh ADJUST</tspan></text>
+<rect class="fc-proc" x="20" y="190" width="170" height="44" rx="6"/><text class="fc-text" text-anchor="middle"><tspan x="105" y="208">MB2 (RX)</tspan><tspan x="105" y="225">ID thường khác (giả định)</tspan></text>
+<line class="fc-arrow" x1="190" y1="72" x2="458" y2="72" marker-end="url(#ah7)"/><text class="fc-lbl" x="200" y="64">qIndex = 0</text>
+<line class="fc-arrow" x1="190" y1="142" x2="458" y2="156" marker-end="url(#ah7)"/><text class="fc-lbl" x="200" y="132">qIndex = 1</text>
+<line class="fc-arrow" x1="190" y1="212" x2="458" y2="176" marker-end="url(#ah7)"/><text class="fc-lbl" x="200" y="230">qIndex = 1</text>
+<rect class="fc-group" x="460" y="36" width="290" height="68" rx="8"/><text class="fc-glabel" x="470" y="52">Hàng đợi 0 (ưu tiên): 1 frame (ô xanh = có frame)</text>
+<rect class="fc-side fc-ok" x="470" y="62" width="30" height="30" rx="3"/><rect class="fc-proc" x="504" y="62" width="30" height="30" rx="3"/><rect class="fc-proc" x="538" y="62" width="30" height="30" rx="3"/><rect class="fc-proc" x="572" y="62" width="30" height="30" rx="3"/><rect class="fc-proc" x="606" y="62" width="30" height="30" rx="3"/><rect class="fc-proc" x="640" y="62" width="30" height="30" rx="3"/><rect class="fc-proc" x="674" y="62" width="30" height="30" rx="3"/><rect class="fc-proc" x="708" y="62" width="30" height="30" rx="3"/>
+<rect class="fc-group" x="460" y="126" width="290" height="68" rx="8"/><text class="fc-glabel" x="470" y="142">Hàng đợi 1 (thường): ĐẦY (7 frame)</text>
+<rect class="fc-side fc-ok" x="470" y="152" width="30" height="30" rx="3"/><rect class="fc-side fc-ok" x="504" y="152" width="30" height="30" rx="3"/><rect class="fc-side fc-ok" x="538" y="152" width="30" height="30" rx="3"/><rect class="fc-side fc-ok" x="572" y="152" width="30" height="30" rx="3"/><rect class="fc-side fc-ok" x="606" y="152" width="30" height="30" rx="3"/><rect class="fc-side fc-ok" x="640" y="152" width="30" height="30" rx="3"/><rect class="fc-side fc-ok" x="674" y="152" width="30" height="30" rx="3"/><rect class="fc-proc" x="708" y="152" width="30" height="30" rx="3"/>
+<rect class="fc-side fc-neutral" x="20" y="254" width="730" height="84" rx="6"/><text class="fc-text" text-anchor="start"><tspan x="36" y="276">Config mỗi MB RX: { id, mask, qIndex }</tspan><tspan x="36" y="296">Init tính: qmask[q] = OR của (1 &lt;&lt; mb) với mọi MB có qIndex = q</tspan><tspan x="36" y="316">qmask[0] = 0b001 (MB0)     qmask[1] = 0b110 (MB1, MB2)     hằng số sau Init, chỉ đọc</tspan></text></svg></div>
+<p><b>Sơ đồ 2:</b> các bit của IMASK1 qua ba trạng thái. Ô xanh = bit 1 (cho ngắt), ô đỏ = bit 0 (đã che).</p>
+<div class="fc"><svg viewBox="0 0 770 350" xmlns="http://www.w3.org/2000/svg" role="img"><defs><marker id="ah8" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path class="fc-ah" d="M0,0 L10,5 L0,10 z"/></marker></defs>
+<text class="fc-text" text-anchor="middle"><tspan x="270" y="26">bit 0</tspan><tspan x="270" y="42">MB0 (Q0)</tspan></text><text class="fc-text" text-anchor="middle"><tspan x="350" y="26">bit 1</tspan><tspan x="350" y="42">MB1 (Q1)</tspan></text><text class="fc-text" text-anchor="middle"><tspan x="430" y="26">bit 2</tspan><tspan x="430" y="42">MB2 (Q1)</tspan></text>
+<text class="fc-text" text-anchor="start"><tspan x="20" y="76">① Bình thường</tspan></text>
+<rect class="fc-side fc-ok" x="230" y="54" width="80" height="40" rx="4"/><text class="fc-text" text-anchor="middle"><tspan x="270" y="79">1</tspan></text><rect class="fc-side fc-ok" x="310" y="54" width="80" height="40" rx="4"/><text class="fc-text" text-anchor="middle"><tspan x="350" y="79">1</tspan></text><rect class="fc-side fc-ok" x="390" y="54" width="80" height="40" rx="4"/><text class="fc-text" text-anchor="middle"><tspan x="430" y="79">1</tspan></text>
+<line class="fc-arrow" x1="350" y1="96" x2="350" y2="150" marker-end="url(#ah8)"/><text class="fc-text" text-anchor="start"><tspan x="490" y="116">ISR: hàng đợi 1 đầy →</tspan><tspan x="490" y="134">IMASK1 &amp;= ~qmask[1]</tspan></text>
+<text class="fc-text" text-anchor="start"><tspan x="20" y="176">② Hàng đợi 1 bị che</tspan></text>
+<rect class="fc-side fc-ok" x="230" y="154" width="80" height="40" rx="4"/><text class="fc-text" text-anchor="middle"><tspan x="270" y="179">1</tspan></text><rect class="fc-side fc-err" x="310" y="154" width="80" height="40" rx="4"/><text class="fc-text" text-anchor="middle"><tspan x="350" y="179">0</tspan></text><rect class="fc-side fc-err" x="390" y="154" width="80" height="40" rx="4"/><text class="fc-text" text-anchor="middle"><tspan x="430" y="179">0</tspan></text>
+<text class="fc-text" text-anchor="start"><tspan x="490" y="170">MB0 (STOP) vẫn có ngắt</tspan><tspan x="490" y="188">nên vẫn vào hàng đợi 0</tspan></text>
+<line class="fc-arrow" x1="350" y1="196" x2="350" y2="250" marker-end="url(#ah8)"/><text class="fc-text" text-anchor="start"><tspan x="490" y="216">main, trong vùng găng:</tspan><tspan x="490" y="234">IMASK1 |= qmask[1]</tspan></text>
+<text class="fc-text" text-anchor="start"><tspan x="20" y="276">③ Sau Dequeue hàng đợi 1</tspan></text>
+<rect class="fc-side fc-ok" x="230" y="254" width="80" height="40" rx="4"/><text class="fc-text" text-anchor="middle"><tspan x="270" y="279">1</tspan></text><rect class="fc-side fc-ok" x="310" y="254" width="80" height="40" rx="4"/><text class="fc-text" text-anchor="middle"><tspan x="350" y="279">1</tspan></text><rect class="fc-side fc-ok" x="390" y="254" width="80" height="40" rx="4"/><text class="fc-text" text-anchor="middle"><tspan x="430" y="279">1</tspan></text>
+<rect class="fc-side fc-neutral" x="20" y="308" width="730" height="34" rx="6"/><text class="fc-text" text-anchor="start"><tspan x="36" y="330">Hàng đợi q bị che  ⇔  (IMASK1 &amp; qmask[q]) == 0   (chỉ dùng ở chế độ ngắt, sau Init)</tspan></text></svg></div>
+
+<h3>6.10 Chưa xác minh / hạn chế đã biết</h3>
+<ul>
+  <li><span class="tag unv">Chưa xác minh</span> địa chỉ NVIC ISER/ICER và mức ưu tiên trên S32K344; chưa biết có cần cấu hình định tuyến ngắt riêng của S32K344 hay không. <b>Nếu ở chế độ ngắt mà không nhận được frame, đây là chỗ nghi đầu tiên.</b></li>
+  <li>Chỉ một hàng đợi: khi đầy thì che <b>tất cả</b> MB RX, kể cả MB của lệnh STOP (mục 6.9 sẽ giải quyết).</li>
+  <li>Khi bị che lâu và frame mới tới MB đang FULL thì CODE = OVERRUN, frame cũ bị ghi đè: đó là lúc mất thật. Bộ đếm <code>CAN_GetRxOverrunCount()</code> báo số lần phát hiện.</li>
+  <li>Ở chế độ polling, <code>CAN_ReceiveMessage()</code> không tự gọi <code>CAN_RxProcess()</code>; app phải gọi cả hai. <span class="tag des">Lựa chọn của Claude, người học chưa duyệt</span></li>
+  <li>Chỉ MB0–31 (IFLAG1/IMASK1). Chưa xử lý ngắt lỗi/bus-off (IRQ 109), chưa có ngắt TX.</li>
+</ul>
+
+<h3>6.11 Tự kiểm tra</h3>
+<details><summary>1. Vì sao ISR không chờ BUSY như bản polling?</summary>Vòng chờ giữ CPU trong ISR, làm trễ <code>main</code> và các ngắt khác. Gặp BUSY thì bỏ qua MB, cờ còn set nên ISR vào lại và đọc sau.</details>
+<details><summary>2. Hàng đợi đầy mà không tắt IMASK thì chuyện gì xảy ra?</summary>ISR không đọc MB nên không xóa cờ, ngắt bị gọi lại liên tục, <code>main</code> đói CPU nên không Dequeue, hàng đợi không hết đầy: livelock.</details>
+<details><summary>3. Khi ISR che ngắt vì hàng đợi đầy, frame thứ 8 đang ở đâu? Đã mất chưa?</summary>Vẫn ở trong MB (CODE = FULL, IFLAG = 1). Chưa mất. Chỉ mất khi có frame mới tới chính MB đó trước khi được đọc (OVERRUN).</details>
+<details><summary>4. Vì sao critical section chỉ chặn IRQ 110 chứ không chặn mọi ngắt?</summary>Chỉ ISR này sửa IMASK1 nên chỉ cần loại trừ ISR này. Chặn mọi ngắt làm trễ SysTick và các ngắt khác không liên quan.</details>
+<details><summary>5. Vì sao <code>CAN_ReceiveMessage()</code> phải Dequeue rồi mới bật lại ngắt?</summary>Bật trước thì ISR vào ngay khi hàng đợi vẫn đầy, lại che, mất một vòng vô ích. Dequeue trước thì khi ISR vào đã có ít nhất một chỗ.</details>
+<details><summary>6. Vì sao ISR không cần <code>s_nextMb</code> và budget như <code>CAN_RxProcess()</code>?</summary>ISR luôn quét hết các MB có cờ trong ảnh chụp <code>pending</code>, không bao giờ dừng giữa chừng (trừ khi hàng đợi đầy, lúc đó không MB nào được đọc). Không bị cắt thì không có MB nào bị bỏ đói.</details>
+<details><summary>7. Vì sao không cần biến <code>s_rxMasked</code>?</summary>Trạng thái "bị che" đã nằm sẵn trong IMASK1: <code>(IMASK1 &amp; s_rxMbMask) == 0</code>. Thêm biến riêng là thêm một bản sao có thể lệch với phần cứng.</details>
+
+
+</div>
+<hr style="margin-top:3em">
+<p class="sub">Còn lại chưa viết: lỗi và bus-off, TX completion, che ngắt theo từng hàng đợi, kiểm thử trên board. Phần ISR đã có code và host test (2026-12-24), chưa chạy trên board.</p>
+</div>
+<script>
+(function () {
+  var tabs = [].slice.call(document.querySelectorAll('.tabs [data-tab]'));
+  var panels = [].slice.call(document.querySelectorAll('.panel'));
+  function show(id, push) {
+    panels.forEach(function (p) { p.classList.toggle('active', p.id === id); });
+    tabs.forEach(function (b) {
+      var on = b.getAttribute('data-tab') === id;
+      b.classList.toggle('active', on);
+      b.setAttribute('aria-selected', on ? 'true' : 'false');
+    });
+    if (push) { history.replaceState(null, '', '#' + id); }
+  }
+  function fromHash() {
+    var h = location.hash.slice(1);
+    var el = h ? document.getElementById(h) : null;
+    if (!el) { show(panels[0].id); return; }
+    var p = el.classList.contains('panel') ? el : el.closest('.panel');
+    if (!p) { show(panels[0].id); return; }
+    show(p.id);
+    if (p !== el) { el.scrollIntoView(); }
+  }
+  tabs.forEach(function (b) {
+    b.addEventListener('click', function () {
+      show(b.getAttribute('data-tab'), true);
+      var bar = document.querySelector('.tabs');
+      window.scrollTo(0, bar.getBoundingClientRect().top + window.pageYOffset - 8);
+    });
+  });
+  window.addEventListener('hashchange', fromHash);
+  fromHash();
+})();
+</script>
+</body>
+</html>

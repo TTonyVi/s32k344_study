@@ -1,0 +1,340 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Mini project: màn hình tốc độ hai chiều qua CAN — thiết kế</title>
+<style>
+  :root { --bg:#fff; --fg:#1f2328; --muted:#59636e; --line:#d1d9e0; --code-bg:#f6f8fa; --accent:#0969da;
+          --rm:#1a7f37; --gen:#9a6700; --des:#0969da; --unv:#cf222e; }
+  @media (prefers-color-scheme: dark) {
+    :root { --bg:#0d1117; --fg:#e6edf3; --muted:#9198a1; --line:#30363d; --code-bg:#161b22; --accent:#4493f8;
+            --rm:#3fb950; --gen:#d29922; --des:#4493f8; --unv:#f85149; } }
+  * { box-sizing: border-box; }
+  body { margin:0; background:var(--bg); color:var(--fg); font:16px/1.65 system-ui,"Segoe UI",sans-serif; }
+  .wrap { max-width:900px; margin:0 auto; padding:32px 20px 80px; }
+  h1 { font-size:1.8rem; margin:0 0 4px; }
+  h2 { font-size:1.3rem; margin:2.2em 0 .6em; padding-bottom:.3em; border-bottom:1px solid var(--line); }
+  h3 { font-size:1.08rem; margin:1.6em 0 .5em; }
+  p, li { max-width:74ch; }
+  .sub { color:var(--muted); margin:0 0 20px; }
+  code { font-family:Consolas,"Cascadia Mono",monospace; font-size:.9em; background:var(--code-bg); padding:.1em .35em; border-radius:4px; }
+  pre { background:var(--code-bg); padding:14px 16px; border-radius:8px; overflow-x:auto; border:1px solid var(--line); }
+  pre code { background:none; padding:0; }
+  table { border-collapse:collapse; width:100%; margin:12px 0 20px; font-size:.93rem; }
+  th, td { border:1px solid var(--line); padding:7px 10px; text-align:left; vertical-align:top; }
+  th { background:var(--code-bg); }
+  .tag { display:inline-block; font-size:.72rem; font-weight:600; padding:1px 8px; border-radius:10px; border:1px solid currentColor; white-space:nowrap; }
+  .rm{color:var(--rm)} .gen{color:var(--gen)} .des{color:var(--des)} .unv{color:var(--unv)}
+  .legend { display:flex; flex-wrap:wrap; gap:10px 18px; padding:12px 14px; border:1px solid var(--line); border-radius:8px; margin-bottom:20px; font-size:.9rem; }
+  .callout { border-left:4px solid var(--accent); background:var(--code-bg); padding:10px 16px; border-radius:0 8px 8px 0; margin:16px 0; }
+  .callout.warn { border-left-color:var(--unv); }
+  .open { color:var(--unv); font-weight:600; }
+  .done { color:var(--rm); font-weight:600; }
+  .fig { margin:14px 0 22px; overflow-x:auto; }
+  .fig svg { width:100%; max-width:860px; height:auto; display:block; }
+  .box { fill:var(--code-bg); stroke:var(--line); stroke-width:1.3; }
+  .box.node { stroke:var(--accent); stroke-width:1.8; }
+  .t { fill:var(--fg); font:13px system-ui,"Segoe UI",sans-serif; }
+  .tb { fill:var(--fg); font:600 14px system-ui,"Segoe UI",sans-serif; }
+  .tm { fill:var(--muted); font:12px system-ui,"Segoe UI",sans-serif; }
+  .arrow { stroke:var(--muted); stroke-width:1.6; fill:none; }
+  .arrow.can { stroke:var(--accent); stroke-width:2.2; }
+  .ah { fill:var(--muted); } .ahc { fill:var(--accent); }
+
+  .fc { margin: 14px 0 22px; overflow-x: auto; }
+  .fc svg { width: 100%; max-width: 770px; height: auto; display: block; }
+  .fc-text { fill: var(--fg); font: 13px system-ui, "Segoe UI", sans-serif; }
+  .fc-lbl { fill: var(--muted); font: 11.5px system-ui, "Segoe UI", sans-serif; }
+  .fc-glabel { fill: var(--muted); font: 12px system-ui, "Segoe UI", sans-serif; font-style: italic; }
+  .fc-proc { fill: var(--code-bg); stroke: var(--line); stroke-width: 1.2; }
+  .fc-dec { fill: var(--bg); stroke: var(--accent); stroke-width: 1.5; }
+  .fc-term { fill: var(--code-bg); stroke: var(--muted); stroke-width: 1.5; }
+  .fc-term.fc-ok { stroke: var(--rm); }
+  .fc-side { fill: var(--code-bg); stroke: var(--line); stroke-width: 1.2; }
+  .fc-side.fc-err { stroke: var(--unv); }
+  .fc-side.fc-ok { stroke: var(--rm); }
+  .fc-side.fc-neutral { stroke: var(--gen); }
+  .fc-group { fill: none; stroke: var(--line); stroke-width: 1.2; stroke-dasharray: 6 4; }
+  .fc-arrow { stroke: var(--muted); stroke-width: 1.4; }
+  .fc-ah { fill: var(--muted); }
+
+  .tabs { position: sticky; top: 0; z-index: 5; display: flex; flex-wrap: wrap; gap: 4px; background: var(--bg);
+          padding: 8px 0 0; margin: 26px 0 0; border-bottom: 2px solid var(--line); }
+  .tabs button { font: inherit; font-size: .95rem; cursor: pointer; color: var(--muted); background: none;
+                 border: 1px solid transparent; border-bottom: none; padding: 8px 16px; border-radius: 8px 8px 0 0; margin-bottom: -2px; }
+  .tabs button:hover { color: var(--fg); background: var(--code-bg); }
+  .tabs button.active { color: var(--fg); font-weight: 600; background: var(--bg); border-color: var(--line);
+                        border-bottom: 2px solid var(--bg); }
+  [id] { scroll-margin-top: 70px; }
+  .panel { display: none; }
+  .panel.active { display: block; }
+  @media print { .tabs { display: none; } .panel { display: block !important; } }
+</style>
+</head>
+<body>
+<div class="wrap">
+
+<h1>Mini project: màn hình tốc độ hai chiều qua CAN</h1>
+<p class="sub">Tài liệu thiết kế · hai FRDM-A-S32K344, cả hai node cùng gửi và nhận · trạng thái: <b>thiết kế đang mở; driver đã có RX ngắt, chưa có code ứng dụng hai node</b> · cập nhật 2026-12-25</p>
+
+<div class="legend">
+  <span><span class="tag rm">Đã xác minh</span> từ tài liệu (ghi rõ nguồn)</span>
+  <span><span class="tag gen">Kiến thức chung</span></span>
+  <span><span class="tag des">Đã chốt</span> quyết định của bạn</span>
+  <span><span class="tag unv">Chưa chốt / chưa xác minh</span></span>
+</div>
+
+<div class="tabs" role="tablist"><button type="button" role="tab" data-tab="tab-overview" aria-selected="false">Tổng quan và message</button><button type="button" role="tab" data-tab="tab-node-a" aria-selected="false">Node A</button><button type="button" role="tab" data-tab="tab-node-b" aria-selected="false">Node B</button><button type="button" role="tab" data-tab="tab-mb" aria-selected="false">Lệnh dồn dập và MB</button><button type="button" role="tab" data-tab="tab-impl" aria-selected="false">Triển khai và kiểm thử</button><button type="button" role="tab" data-tab="tab-open" aria-selected="false">Việc cần chốt</button></div>
+<div class="panel" id="tab-overview" role="tabpanel">
+<h2>1. Mục tiêu</h2>
+<p>Thay cặp SENDER/RECEIVER (mỗi board chỉ làm một việc) bằng hai node cùng <b>gửi và nhận</b>, để dùng thật kiến thức chia Message Buffer: bao nhiêu RX MB, bao nhiêu TX MB, ID và filter của từng node, ưu tiên giữa các message, và chuyện gì xảy ra khi message đến dồn dập.</p>
+<p>Hai ràng buộc từ CLAUDE.md: <b>logic ứng dụng không lẫn vào driver CAN</b> (driver chỉ gửi/nhận message), và không đánh dấu hoàn thành khi chưa có bằng chứng test.</p>
+
+<h2>2. Kiến trúc</h2>
+<div class="fig">
+<svg viewBox="0 0 860 270" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="PC, Node B, Node A">
+  <defs>
+    <marker id="m1" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path class="ah" d="M0,0 L10,5 L0,10 z"/></marker>
+    <marker id="m2" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path class="ahc" d="M0,0 L10,5 L0,10 z"/></marker>
+  </defs>
+  <rect class="box node" x="10" y="50" width="190" height="130" rx="8"/>
+  <text class="tb" x="105" y="78" text-anchor="middle">PC</text>
+  <text class="t" x="105" y="104" text-anchor="middle">Màn hình tốc độ giả lập</text>
+  <text class="t" x="105" y="124" text-anchor="middle">Nút: tăng tốc / giảm tốc</text>
+  <text class="t" x="105" y="144" text-anchor="middle">/ dừng xe</text>
+
+  <rect class="box node" x="330" y="50" width="200" height="130" rx="8"/>
+  <text class="tb" x="430" y="78" text-anchor="middle">Node B</text>
+  <text class="t" x="430" y="104" text-anchor="middle">Cổng giao tiếp / màn hình</text>
+  <text class="t" x="430" y="124" text-anchor="middle">RX: tốc độ</text>
+  <text class="t" x="430" y="144" text-anchor="middle">TX: lệnh</text>
+
+  <rect class="box node" x="660" y="50" width="190" height="130" rx="8"/>
+  <text class="tb" x="755" y="78" text-anchor="middle">Node A</text>
+  <text class="t" x="755" y="104" text-anchor="middle">Giám sát tốc độ</text>
+  <text class="t" x="755" y="124" text-anchor="middle">TX: tốc độ (từ biến trở)</text>
+  <text class="t" x="755" y="144" text-anchor="middle">RX: lệnh → LED</text>
+
+  <line class="arrow" x1="200" y1="95" x2="328" y2="95" marker-end="url(#m1)"/>
+  <text class="tm" x="264" y="86" text-anchor="middle">UART: lệnh</text>
+  <line class="arrow" x1="328" y1="135" x2="202" y2="135" marker-end="url(#m1)"/>
+  <text class="tm" x="264" y="154" text-anchor="middle">UART: tốc độ</text>
+
+  <line class="arrow can" x1="530" y1="95" x2="658" y2="95" marker-end="url(#m2)"/>
+  <text class="tm" x="594" y="86" text-anchor="middle">CAN: COMMAND</text>
+  <line class="arrow can" x1="658" y1="135" x2="532" y2="135" marker-end="url(#m2)"/>
+  <text class="tm" x="594" y="154" text-anchor="middle">CAN: SPEED</text>
+
+  <rect class="box" x="690" y="205" width="130" height="36" rx="6"/>
+  <text class="t" x="755" y="228" text-anchor="middle">Biến trở (ADC)</text>
+  <line class="arrow" x1="755" y1="205" x2="755" y2="182" marker-end="url(#m1)"/>
+  <text class="tm" x="860" y="262" text-anchor="end">LED trên Node A hiển thị lệnh nhận được</text>
+</svg>
+</div>
+<p><span class="tag des">Đã chốt</span> Node A đọc biến trở để có tốc độ và gửi cho node B định kỳ. Node B đưa tốc độ lên PC qua UART; người dùng trên PC yêu cầu tăng tốc, giảm tốc hoặc dừng xe; node B chuyển yêu cầu đó qua CAN cho node A.
+Khi nhận lệnh, node A <b>chỉ báo bằng LED</b> và <b>không tác động tới biến trở/tốc độ</b>. Hai luồng dữ liệu độc lập, không có vòng điều khiển kín.</p>
+
+<h3>Phân biệt các tầng (theo CLAUDE.md)</h3>
+<table>
+  <tr><th>Tầng</th><th>Node A</th><th>Node B</th></tr>
+  <tr><td>Application</td><td>Đọc ADC, đổi ra tốc độ; nhận lệnh, bật LED</td><td>Nhận tốc độ, đẩy lên UART; đọc UART, đổi thành lệnh CAN</td></tr>
+  <tr><td>Driver CAN (<code>can/</code>)</td><td colspan="2">Cùng một driver cho cả hai node. Chỉ <code>CAN_Init</code>, <code>CAN_SendMessage</code>, nhận (polling hoặc ngắt)</td></tr>
+  <tr><td>Board</td><td>Clock, pin CAN0, TJA1043, LED, ADC</td><td>Clock, pin CAN0, TJA1043, UART</td></tr>
+</table>
+
+<h2>3. Các message</h2>
+<table>
+  <tr><th>Message</th><th>Hướng</th><th>Kiểu</th><th>Dữ liệu</th><th>Chu kỳ</th><th>Mất một frame?</th></tr>
+  <tr><td><b>SPEED</b></td><td>A → B</td><td>Trạng thái, định kỳ</td><td>Tốc độ (từ biến trở)</td><td>Chưa chốt (bản test hiện dùng 100 ms)</td><td>Chấp nhận được: frame sau thay thế <span class="tag des">Đã chốt: giữ giá trị mới nhất</span></td></tr>
+  <tr><td><b>CMD_STOP</b> (dừng xe)</td><td>B → A</td><td>Sự kiện</td><td>Chỉ cần biết "có lệnh dừng"</td><td>Không định kỳ</td><td>Không được mất. <span class="tag des">Đã chốt: ID riêng, MB riêng, ID nhỏ nhất</span></td></tr>
+  <tr><td><b>CMD_ADJUST</b> (tăng / giảm tốc)</td><td>B → A</td><td>Sự kiện</td><td>Mã lệnh: tăng hoặc giảm</td><td>Không định kỳ</td><td>Có thể mất một lần bấm khi hàng đợi đầy: chấp nhận, ghi thành giới hạn. <span class="tag des">Đã chốt: chung một ID, một MB</span></td></tr>
+</table>
+<p>CAN ID: <span class="open">chưa đặt</span>. Quy tắc nền <span class="tag gen">Kiến thức chung</span>: ID nhỏ hơn thắng arbitration, tức ưu tiên cao hơn. Message nào cần ưu tiên thì phải có ID nhỏ hơn.</p>
+
+
+</div>
+<div class="panel" id="tab-node-a" role="tabpanel">
+<h2>Node A — giám sát tốc độ</h2>
+<p><b>Vai trò:</b> đọc biến trở để có tốc độ và gửi SPEED cho node B định kỳ; nhận lệnh từ node B và chỉ báo bằng LED. Không tác động tới biến trở hay tốc độ. <span class="tag des">Đã chốt</span></p>
+
+<h3>Truyền và nhận</h3>
+<table>
+  <tr><th>Chiều</th><th>Message</th><th>MB (ví dụ minh họa)</th><th>Ghi chú</th></tr>
+  <tr><td>Gửi</td><td>SPEED</td><td>TX MB duy nhất (MB2)</td><td>Giữ giá trị mới nhất: <code>CAN_BUSY</code> thì bỏ lần này, chu kỳ sau gửi giá trị mới. <span class="tag des">Đã chốt chính sách</span></td></tr>
+  <tr><td>Nhận</td><td>CMD_STOP</td><td>RX MB0, ID riêng</td><td>Không bị lệnh khác ghi đè. <span class="tag des">Đã chốt</span></td></tr>
+  <tr><td>Nhận</td><td>CMD_ADJUST</td><td>RX MB1 (một MB)</td><td>Một MB giữ đúng thứ tự lệnh; chấp nhận có thể mất một lần bấm khi hàng đợi đầy. <span class="tag des">Đã chốt</span></td></tr>
+</table>
+<p><span class="tag gen">Giả định minh họa</span> Với quy tắc của driver (RX MB trước, TX MB sau): <code>rxCount = 2</code> nên TX MB đầu tiên là MB2. Cấu hình driver: <code>rxFilters = { ID_STOP, ID_ADJUST }</code> (mask 0x7FF, khớp tuyệt đối), <code>txIds = { ID_SPEED }</code>. Các ID cụ thể <span class="tag unv">chưa đặt</span>.</p>
+
+<h3>Ngoại vi</h3>
+<table>
+  <tr><th>Ngoại vi</th><th>Dùng làm gì</th><th>Trạng thái</th></tr>
+  <tr><td>ADC</td><td>Đọc biến trở</td><td><span class="tag unv">chân và ADC instance chưa tra</span></td></tr>
+  <tr><td>LED PTA29 (đỏ), PTA30 (xanh lục), PTA31 (xanh dương), tích cực mức cao</td><td>Báo lệnh nhận được</td><td><span class="tag rm">Đã xác minh</span> (UM12406); ý nghĩa từng LED <span class="tag unv">chưa chốt</span></td></tr>
+  <tr><td>CAN0 (PTA6 RX, PTA7 TX), TJA1043</td><td>Giao tiếp CAN</td><td><span class="tag rm">Đã xác minh</span>, đã chạy trên board</td></tr>
+</table>
+
+<h3>Lưu đồ xử lý lệnh nhận được</h3>
+<div class="fc"><svg viewBox="0 0 770 330" xmlns="http://www.w3.org/2000/svg" role="img"><defs><marker id="ah21" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path class="fc-ah" d="M0,0 L10,5 L0,10 z"/></marker></defs><line class="fc-arrow" x1="250" y1="44" x2="250" y2="74" marker-end="url(#ah21)"/><line class="fc-arrow" x1="440" y1="106" x2="490" y2="106" marker-end="url(#ah21)"/><line class="fc-arrow" x1="250" y1="138" x2="250" y2="168" marker-end="url(#ah21)"/><line class="fc-arrow" x1="440" y1="200" x2="490" y2="200" marker-end="url(#ah21)"/><line class="fc-arrow" x1="250" y1="232" x2="250" y2="262" marker-end="url(#ah21)"/><rect class="fc-term " x="70" y="10" width="360" height="34" rx="17"/><text class="fc-text" text-anchor="middle"><tspan x="250" y="31">Node A: frame lệnh đã vào RX MB</tspan></text><polygon class="fc-dec" points="250,74 440,106 250,138 60,106"/><text class="fc-text" text-anchor="middle"><tspan x="250" y="110">Là MB của CMD_STOP?</tspan></text><rect class="fc-side fc-neutral" x="490" y="82" width="260" height="48" rx="6"/><text class="fc-text" text-anchor="middle"><tspan x="620" y="102">báo LED dừng xe</tspan><tspan x="620" y="118">(lệnh an toàn)</tspan></text><polygon class="fc-dec" points="250,168 440,200 250,232 60,200"/><text class="fc-text" text-anchor="middle"><tspan x="250" y="204">Là MB của CMD_ADJUST?</tspan></text><rect class="fc-side fc-neutral" x="490" y="168" width="260" height="64" rx="6"/><text class="fc-text" text-anchor="middle"><tspan x="620" y="188">mã tăng → LED tăng</tspan><tspan x="620" y="204">mã giảm → LED giảm</tspan><tspan x="620" y="220">(LED cụ thể chưa chốt)</tspan></text><rect class="fc-term " x="70" y="262" width="360" height="34" rx="17"/><text class="fc-text" text-anchor="middle"><tspan x="250" y="283">Frame không thuộc MB nào: bỏ qua</tspan></text><text class="fc-lbl" x="446" y="101">có</text><text class="fc-lbl" x="258" y="152">không</text><text class="fc-lbl" x="446" y="195">có</text><text class="fc-lbl" x="258" y="246">không</text></svg></div>
+<div class="callout warn">Rủi ro còn mở ở node A: hàng đợi phần mềm là một FIFO chung, nên frame "dừng xe" có thể xếp sau các frame tăng/giảm đang chờ. Hướng đã chọn: hàng đợi ưu tiên riêng cho STOP (ưu tiên tuyệt đối), che ngắt theo từng hàng đợi. Chi tiết ở tab "Lệnh dồn dập và MB", mục 4.3. <span class="tag unv">Chưa có code</span></div>
+
+</div>
+<div class="panel" id="tab-node-b" role="tabpanel">
+<h2>Node B — cổng giao tiếp / màn hình</h2>
+<p><b>Vai trò:</b> nhận SPEED từ node A rồi đẩy lên PC qua UART; nhận yêu cầu (tăng tốc, giảm tốc, dừng xe) từ PC rồi gửi lệnh qua CAN cho node A. <span class="tag des">Đã chốt</span></p>
+
+<h3>Truyền và nhận</h3>
+<table>
+  <tr><th>Chiều</th><th>Message</th><th>MB (ví dụ minh họa)</th><th>Ghi chú</th></tr>
+  <tr><td>Nhận</td><td>SPEED</td><td>RX MB0</td><td>Giữ giá trị mới nhất. <span class="tag des">Đã chốt chính sách</span></td></tr>
+  <tr><td>Gửi</td><td>CMD_STOP</td><td>TX MB1 (<code>txIndex 0</code>), ID riêng, ID nhỏ nhất</td><td>TX MB riêng để một lệnh tăng/giảm đang chờ không chặn nó. <span class="tag des">Đã chốt</span></td></tr>
+  <tr><td>Gửi</td><td>CMD_ADJUST</td><td>TX MB2 (<code>txIndex 1</code>)</td><td>Xử lý <code>CAN_BUSY</code> (bỏ, đợi hay ghi đè) <span class="tag unv">chưa chốt</span></td></tr>
+</table>
+<p><span class="tag gen">Giả định minh họa</span> <code>rxCount = 1</code> nên TX MB đầu tiên là MB1. Cấu hình driver: <code>rxFilters = { ID_SPEED }</code>, <code>txIds = { ID_STOP, ID_ADJUST }</code>. Khi cả hai MB TX cùng chờ gửi, <code>CTRL1[LBUF]=0</code> (driver đặt) cho MB ID nhỏ hơn gửi trước. <span class="tag rm">RM §73.6.2.3</span></p>
+
+<h3>Ngoại vi</h3>
+<table>
+  <tr><th>Ngoại vi</th><th>Dùng làm gì</th><th>Trạng thái</th></tr>
+  <tr><td>LPUART nối với PC</td><td>Gửi tốc độ, nhận yêu cầu</td><td><span class="tag unv">Chưa tra LPUART nào nối cổng USB/virtual COM (UM12406)</span>; định dạng gói và baud <span class="tag unv">chưa chốt</span></td></tr>
+  <tr><td>CAN0, TJA1043</td><td>Giao tiếp CAN</td><td><span class="tag rm">Đã xác minh</span>, đã chạy trên board</td></tr>
+</table>
+
+<h3>Lưu đồ xử lý yêu cầu từ PC</h3>
+<div class="fc"><svg viewBox="0 0 770 410" xmlns="http://www.w3.org/2000/svg" role="img"><defs><marker id="ah22" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path class="fc-ah" d="M0,0 L10,5 L0,10 z"/></marker></defs><line class="fc-arrow" x1="250" y1="44" x2="250" y2="74" marker-end="url(#ah22)"/><line class="fc-arrow" x1="440" y1="106" x2="490" y2="106" marker-end="url(#ah22)"/><line class="fc-arrow" x1="250" y1="138" x2="250" y2="168" marker-end="url(#ah22)"/><line class="fc-arrow" x1="250" y1="204" x2="250" y2="234" marker-end="url(#ah22)"/><line class="fc-arrow" x1="440" y1="266" x2="490" y2="266" marker-end="url(#ah22)"/><line class="fc-arrow" x1="250" y1="298" x2="250" y2="328" marker-end="url(#ah22)"/><rect class="fc-term " x="70" y="10" width="360" height="34" rx="17"/><text class="fc-text" text-anchor="middle"><tspan x="250" y="31">Node B nhận yêu cầu từ PC (UART)</tspan></text><polygon class="fc-dec" points="250,74 440,106 250,138 60,106"/><text class="fc-text" text-anchor="middle"><tspan x="250" y="110">Là yêu cầu DỪNG XE?</tspan></text><rect class="fc-side fc-neutral" x="490" y="82" width="260" height="48" rx="6"/><text class="fc-text" text-anchor="middle"><tspan x="620" y="102">CAN_SendMessage(TX_STOP)</tspan><tspan x="620" y="118">ID riêng, TX MB riêng</tspan></text><rect class="fc-proc" x="60" y="168" width="380" height="36" rx="6"/><text class="fc-text" text-anchor="middle"><tspan x="250" y="190">CAN_SendMessage(TX_ADJUST, mã tăng/giảm)</tspan></text><polygon class="fc-dec" points="250,234 440,266 250,298 60,266"/><text class="fc-text" text-anchor="middle"><tspan x="250" y="270">Kết quả = CAN_BUSY?</tspan></text><rect class="fc-side fc-err" x="490" y="242" width="260" height="48" rx="6"/><text class="fc-text" text-anchor="middle"><tspan x="620" y="262">MB đang bận: bỏ, đợi hay ghi đè?</tspan><tspan x="620" y="278">[chưa chốt]</tspan></text><rect class="fc-term fc-ok" x="70" y="328" width="360" height="48" rx="24"/><text class="fc-text" text-anchor="middle"><tspan x="250" y="348">CAN_OK: đã nhận yêu cầu gửi</tspan><tspan x="250" y="364">(chưa chắc node A đã nhận)</tspan></text><text class="fc-lbl" x="446" y="101">có</text><text class="fc-lbl" x="258" y="152">không (tăng/giảm)</text><text class="fc-lbl" x="446" y="261">có</text><text class="fc-lbl" x="258" y="312">không</text></svg></div>
+<p>Node B không biết node A đã xử lý lệnh hay chưa: ACK của CAN chỉ cho biết có ít nhất một node nhận đúng frame ở tầng liên kết. Có cần phản hồi từ A hay không <span class="tag unv">chưa chốt</span> (mục 9).</p>
+
+</div>
+<div class="panel" id="tab-mb" role="tabpanel">
+<h2>4. Vấn đề trung tâm: lệnh đến dồn dập</h2>
+<p>Tình huống: người dùng bấm "giảm tốc", ngay sau đó bấm "dừng xe"; hai frame đến sát nhau trong khi phần mềm node A chưa kịp đọc frame đầu.</p>
+
+<h3>4.1 Phần cứng làm gì (khi dùng chung một ID và một RX MB)</h3>
+<table>
+  <tr><th>Diễn biến</th><th>Kết quả trong MB</th><th>Nguồn</th></tr>
+  <tr><td>Frame 1 đến, MB đang EMPTY</td><td>Lưu vào MB, CODE = FULL, IFLAG set</td><td><span class="tag rm">RM §73.3.4</span></td></tr>
+  <tr><td>Frame 2 đến <b>trước khi</b> CPU đọc MB</td><td>CODE chuyển thành OVERRUN, frame 2 <b>ghi đè</b> frame 1. Frame 1 mất, chỉ còn dấu hiệu OVERRUN</td><td><span class="tag rm">RM Table 529</span></td></tr>
+  <tr><td>Frame 2 đến lúc CPU <b>đang đọc</b> MB (đã khóa)</td><td>Frame 2 nằm chờ ở vùng đệm nội bộ (RX SMB), vào MB sau khi mở khóa. Nếu có frame 3, nó ghi đè frame 2 và <b>không có chỉ báo mất</b> trong CODE hay ESR1</td><td><span class="tag rm">RM §73.3.7.3</span></td></tr>
+</table>
+<p>Hệ quả: hàng đợi phần mềm (<code>g_canRxQueue</code>) chỉ giữ được frame <b>sau khi</b> driver đã đọc nó khỏi MB. Nếu frame 1 bị ghi đè trước khi được đọc thì hàng đợi không cứu được. Nên điều quyết định là <b>khoảng thời gian từ lúc frame vào MB đến lúc driver đọc nó</b>: chế độ polling phụ thuộc chu kỳ gọi <code>CAN_RxProcess()</code>, chế độ ngắt thu hẹp khoảng đó (đã có code và host test, chưa chạy trên board; xem mục 6 của <code>driver_manual.html</code>).</p>
+
+<h3>4.2 Các phương án tổ chức MB cho lệnh <span class="tag des">Đã chọn: phương án 4</span></h3>
+<table>
+  <tr><th>Phương án</th><th>Cách làm</th><th>Ưu</th><th>Nhược / điều phải xử lý</th></tr>
+  <tr><td><b>1. Một ID, một MB</b></td><td>Cả ba lệnh cùng ID, mã lệnh trong byte data</td><td>Ít MB nhất, filter đơn giản</td><td>Hai lệnh sát nhau có thể ghi đè nhau như bảng 4.1. "Dừng xe" có thể mất</td></tr>
+  <tr><td><b>2. Mỗi lệnh một ID, một MB riêng</b></td><td>Ví dụ ba ID, ba RX MB trên node A; ID của "dừng xe" nhỏ nhất</td><td>Lệnh khác nhau không ghi đè nhau; "dừng xe" thắng arbitration trên bus</td><td>Cùng một lệnh bấm hai lần sát nhau vẫn ghi đè chính nó. Tốn nhiều MB hơn</td></tr>
+  <tr><td><b>3. Nhiều MB cùng ID</b> (hàng đợi bằng phần cứng)</td><td>Ví dụ 3 RX MB cùng ID lệnh; FlexCAN lưu frame lần lượt vào các MB đang trống</td><td>Có đệm trong phần cứng, tăng thời gian cho phần mềm đọc. <span class="tag rm">RM §73.3.5.2</span> mô tả đây là cách làm hàng đợi khi <code>MCR[IRMQ]=1</code> (driver đã đặt)</td><td><b>Thứ tự đến không bằng thứ tự quét MB.</b> RM nói phải so sánh trường Timestamp của MB để biết thứ tự; driver hiện chưa đọc Timestamp và <code>CAN_RxProcess()</code> quét theo round-robin. Hết MB trống thì ghi đè MB cuối</td></tr>
+  <tr><td><b>4. Kết hợp</b> <span class="tag des">Đã chọn</span></td><td>"Dừng xe" có ID và MB riêng (ưu tiên cao nhất); "tăng/giảm" chung một ID và <b>một MB</b> (đã chốt)</td><td>Lệnh an toàn được bảo vệ riêng, lệnh thường tiết kiệm MB</td><td>Phức tạp hơn; phải chốt cách xử lý thứ tự cho nhóm tăng/giảm</td></tr>
+</table>
+<div class="callout warn">
+  Còn một câu hỏi độc lập với MB: node B <b>không biết</b> node A đã xử lý lệnh hay chưa. ACK của CAN chỉ cho biết có ít nhất một node nhận đúng frame ở tầng liên kết, không cho biết ứng dụng đã đọc. Có cần phản hồi (ví dụ A gửi lại trạng thái lệnh) hay chấp nhận như hiện tại, là một quyết định thiết kế riêng. <span class="tag unv">Chưa chốt</span>
+</div>
+
+<h3>4.3 Hệ quả của phương án 4</h3>
+<p><span class="tag des">Đã chốt</span> "Dừng xe" có <b>ID riêng và RX/TX MB riêng</b>; các lệnh còn lại (tăng/giảm) dùng chung một ID. Hệ quả:</p>
+<ul>
+  <li><b>CMD_STOP không bị lệnh khác ghi đè.</b> Mỗi ID có MB riêng nên frame "tăng/giảm" không thể vào MB của "dừng xe".</li>
+  <li><b>CMD_STOP thắng arbitration</b> nếu ID của nó nhỏ nhất trong các message trên bus <span class="tag gen">Kiến thức chung</span>. Nó cũng có TX MB riêng ở node B, nên một lệnh tăng/giảm đang chờ gửi không chặn nó (tránh priority inversion, cùng nguyên tắc đã chọn cho TX).</li>
+  <li><b>Hai lệnh "dừng xe" liên tiếp ghi đè nhau là vô hại</b>: cùng nội dung, và với LED thì chỉ cần biết "đã có lệnh dừng". Đặc điểm này (idempotent) là lý do một MB cho STOP là đủ, không cần hàng đợi phần cứng riêng.</li>
+  <li><b>CMD_ADJUST thì khác:</b> hai lần bấm "giảm tốc" sát nhau có thể thành một nếu chung một MB. Với LED thì ít quan trọng. <span class="tag des">Đã chốt</span>: <b>một MB</b>, chấp nhận giới hạn này. Đã loại: 2 MB cùng ID (có thể đảo thứ tự giữa hai MB, phải thêm timestamp hoặc bộ đếm) và lệnh kiểu "đặt mức". Nếu sau này mỗi lần bấm là một bước tốc độ thì cần xem lại.</li>
+</ul>
+<div class="callout warn"><b>Rủi ro còn lại ở phía phần mềm.</b> Hàng đợi phần mềm hiện là <b>một FIFO chung</b> (<code>g_canRxQueue</code>, chứa tối đa 7 frame). Nếu node A nhận CMD_ADJUST dồn dập (hàng đợi đang có nhiều frame) rồi mới đến CMD_STOP, thì frame "dừng xe" phải xếp sau chúng trong hàng đợi, tức là ưu tiên đã được bảo vệ ở MB và trên bus nhưng <b>mất ở khâu hàng đợi phần mềm</b>. <span class="tag des">Hướng đã chọn</span>: hàng đợi ưu tiên riêng cho STOP, ưu tiên tuyệt đối (chấp nhận hàng đợi thường có thể bị bỏ đói, phải ghi rõ); khi một hàng đợi đầy, ISR chỉ che ngắt của các MB thuộc hàng đợi đó (<code>driver_manual.html</code> mục 6.9). <span class="tag unv">Chưa có code</span>: driver hiện có một hàng đợi, đầy thì che tất cả MB RX. Node A chỉ nhận lệnh (không nhận SPEED), nên rủi ro này nằm ở node A; node B chỉ nhận SPEED nên không bị.</div>
+<p>Các lưu đồ xử lý lệnh nằm trong tab Node A và Node B.</p>
+
+<h2>5. Bố cục MB — ví dụ minh họa</h2>
+<p><span class="tag gen">Giả định minh họa</span> Hình dạng theo phương án 4; CMD_ADJUST một MB (đã chốt); các ID là ví dụ, chưa chốt. Quy tắc của driver: <b>RX MB xếp trước, TX MB xếp sau</b>, mỗi message TX một MB riêng; node nào không nhận hoặc không gửi thì số tương ứng là 0.</p>
+<table>
+  <tr><th>Node</th><th>RX MB (từ MB0)</th><th>TX MB (sau các RX)</th></tr>
+  <tr><td>A</td><td>MB0 = CMD_STOP; MB1 = CMD_ADJUST</td><td>1 MB cho SPEED</td></tr>
+  <tr><td>B</td><td>1 MB cho SPEED</td><td>1 MB cho CMD_STOP; 1 MB cho CMD_ADJUST</td></tr>
+</table>
+<p>Hai node dùng <b>cùng một driver và cùng chương trình</b>, chỉ khác cấu hình (<code>rxFilters</code>, <code>txIds</code>) và phần ứng dụng. Ngoài ra, cả hai node phải để <code>MCR[SRXDIS]=1</code> để không nhận lại frame của chính mình (driver đã làm vậy ngoài chế độ loopback).</p>
+
+
+</div>
+<div class="panel" id="tab-impl" role="tabpanel">
+<h2>6. Thay đổi cần làm trong project S32DS</h2>
+<table>
+  <tr><th>Hạng mục</th><th>Hiện tại</th><th>Cần</th><th>Trạng thái</th></tr>
+  <tr><td>Cấu hình build</td><td><code>LOOPBACK</code>, <code>SENDER</code>, <code>RECEIVER</code> (<code>-DAPP_ROLE</code>)</td><td>Thêm <code>NODE_A</code>, <code>NODE_B</code>; giữ <code>LOOPBACK</code> để test một board</td><td><span class="open">chưa làm</span></td></tr>
+  <tr><td>Driver CAN</td><td>Hỗ trợ đồng thời nhiều RX và TX MB; filter và mask riêng từng MB; tối đa MB0–31</td><td>Không phải sửa cho cấu hình hai node. Ngắt RX: đã có code và host test (<code>rxMode</code>), chưa chạy trên board. Còn cần: hàng đợi ưu tiên cho STOP, che ngắt theo từng hàng đợi</td><td><span class="done">đủ cho giai đoạn 1</span></td></tr>
+  <tr><td>ADC (biến trở)</td><td>Chưa có</td><td>Đọc biến trở trên node A. Chân và ADC instance: <span class="open">chưa tra</span></td><td><span class="open">chưa xác minh</span></td></tr>
+  <tr><td>UART tới PC</td><td>Chưa có</td><td>LPUART nào nối với cổng USB/virtual COM của board: <span class="open">chưa tra trong UM12406</span></td><td><span class="open">chưa xác minh</span></td></tr>
+  <tr><td>LED</td><td>PTA29 đỏ, PTA30 xanh lục, PTA31 xanh dương, tích cực mức cao</td><td>Gán ý nghĩa cho ba lệnh trên node A: <span class="open">chưa chốt</span></td><td><span class="tag rm">LED đã xác minh</span></td></tr>
+  <tr><td>Giao thức UART giữa PC và node B</td><td>Chưa có</td><td>Định dạng gói, tốc độ baud: <span class="open">chưa chốt</span></td><td><span class="open">chưa làm</span></td></tr>
+</table>
+
+<h2>7. Lộ trình đề xuất</h2>
+<p>Đây là đề xuất để bạn duyệt, không phải quyết định.</p>
+<ol>
+  <li><b>Giai đoạn 1: hai chiều trên CAN, dữ liệu giả.</b> Node A gửi tốc độ giả (bộ đếm), node B gửi lệnh giả theo hẹn giờ, mỗi bên báo kết quả nhận bằng LED. Mục đích: kiểm chứng chia MB, filter, ưu tiên, và hành vi khi lệnh dồn dập, chưa cần ADC hay UART.</li>
+  <li><b>Giai đoạn 2: RX bằng ngắt</b> (code đã có, xem <code>driver_manual.html</code> mục 6; còn test trên board và hàng đợi ưu tiên), rồi lặp lại bài test lệnh dồn dập để so với polling.</li>
+  <li><b>Giai đoạn 3:</b> ADC (biến trở) thay cho tốc độ giả.</li>
+  <li><b>Giai đoạn 4:</b> UART và giao diện PC.</li>
+</ol>
+
+<h2>8. Kế hoạch kiểm thử (khung)</h2>
+<table>
+  <tr><th>Test</th><th>Cách làm</th><th>Tiêu chí đạt</th></tr>
+  <tr><td>T1 Tốc độ A → B</td><td>A gửi định kỳ, B hiển thị bằng LED hoặc <code>g_app</code></td><td>Số frame nhận bằng số frame gửi trong một khoảng quan sát; <span class="open">ngưỡng số liệu chưa đặt</span></td></tr>
+  <tr><td>T2 Từng lệnh B → A</td><td>B gửi lần lượt ba lệnh, A bật LED tương ứng</td><td>Mỗi lệnh đúng LED</td></tr>
+  <tr><td>T3 Lệnh dồn dập</td><td>B gửi chuỗi lệnh sát nhau (ví dụ giảm tốc rồi dừng xe) lặp lại nhiều lần; A đếm số lệnh nhận và bộ đếm overrun</td><td>"Dừng xe" không bao giờ mất, hoặc nếu mất thì phát hiện được. <span class="open">Tiêu chí chốt sau khi chọn phương án 4.2</span></td></tr>
+  <tr><td>T4 Ưu tiên khi bus bận</td><td>A gửi SPEED liên tục trong khi B gửi COMMAND</td><td>ID nhỏ hơn thắng arbitration; quan sát bằng logic analyzer</td></tr>
+  <tr><td>T5 Rút dây CAN rồi cắm lại</td><td>Quan sát <code>CAN_BUSY</code>, trạng thái lỗi, phục hồi</td><td><span class="open">Chưa từng kiểm trên board</span></td></tr>
+</table>
+
+
+</div>
+<div class="panel" id="tab-open" role="tabpanel">
+<h2>9. Việc cần chốt (theo thứ tự đề xuất)</h2>
+<ol>
+  <li><span class="done">Đã chốt:</span> phương án 4 (CMD_STOP có ID và MB riêng).</li>
+  <li><span class="done">Đã chốt:</span> CMD_ADJUST dùng <b>một MB</b>; chấp nhận giới hạn đã biết là có thể mất một lần bấm khi hàng đợi đầy (frame mới ghi đè frame cũ trong MB). Lý do loại hai MB: đảo thứ tự giữa các MB cùng ID, cần <code>IRMQ</code> = 1 và cách xác định thứ tự (Timestamp hoặc số thứ tự), chưa xác minh trong RM S32K344.</li>
+  <li><span class="open">Cách bảo vệ CMD_STOP ở hàng đợi phần mềm</span> (mục 4.3): đã chọn hàng đợi ưu tiên riêng (ưu tiên tuyệt đối, chấp nhận hàng đợi thường có thể bị bỏ đói) và che ngắt theo từng hàng đợi. Còn phải: chốt cấu hình (<code>qIndex</code> mỗi MB), viết code và test.</li>
+  <li><span class="open">Có cần phản hồi từ node A</span> cho node B biết lệnh đã được xử lý hay không.</li>
+  <li>ID cho SPEED và các COMMAND; mã hóa lệnh trong data (nếu dùng chung ID).</li>
+  <li>Chu kỳ gửi SPEED và định dạng dữ liệu tốc độ (độ phân giải, đơn vị).</li>
+  <li>Ý nghĩa LED của node A cho ba lệnh.</li>
+  <li>Thứ tự ưu tiên giữa lộ trình ngắt RX và giai đoạn 1.</li>
+</ol>
+
+
+</div>
+<hr style="margin-top:3em">
+<p class="sub">Tài liệu này sẽ được cập nhật khi từng mục ở 9 được chốt. Tiến độ tổng thể nằm ở <code>docs/learning_progress.md</code>.</p>
+</div>
+<script>
+(function () {
+  var tabs = [].slice.call(document.querySelectorAll('.tabs [data-tab]'));
+  var panels = [].slice.call(document.querySelectorAll('.panel'));
+  function show(id, push) {
+    panels.forEach(function (p) { p.classList.toggle('active', p.id === id); });
+    tabs.forEach(function (b) {
+      var on = b.getAttribute('data-tab') === id;
+      b.classList.toggle('active', on);
+      b.setAttribute('aria-selected', on ? 'true' : 'false');
+    });
+    if (push) { history.replaceState(null, '', '#' + id); }
+  }
+  function fromHash() {
+    var h = location.hash.slice(1);
+    var el = h ? document.getElementById(h) : null;
+    if (!el) { show(panels[0].id); return; }
+    var p = el.classList.contains('panel') ? el : el.closest('.panel');
+    if (!p) { show(panels[0].id); return; }
+    show(p.id);
+    if (p !== el) { el.scrollIntoView(); }
+  }
+  tabs.forEach(function (b) {
+    b.addEventListener('click', function () {
+      show(b.getAttribute('data-tab'), true);
+      var bar = document.querySelector('.tabs');
+      window.scrollTo(0, bar.getBoundingClientRect().top + window.pageYOffset - 8);
+    });
+  });
+  window.addEventListener('hashchange', fromHash);
+  fromHash();
+})();
+</script>
+</body>
+</html>

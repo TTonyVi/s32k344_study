@@ -1,0 +1,17 @@
+Hãy bắt đầu phiên học theo CLAUDE.md.
+
+Trước tiên:
+1. Đọc toàn bộ CLAUDE.md.
+2. Kiểm tra workspace hiện tại và xem có docs/learning_progress.md hay không. Chỉ đọc, chưa tạo/sửa/xóa bất kỳ file nào.
+3. Không reset tiến độ CAN và không bắt đầu lại từ kiến thức CAN cơ bản.
+
+Chúng ta đang dở phần CAN_RxProcess(), cụ thể là frame budget và round-robin. Hãy tiếp tục đúng bài tập còn dang dở trong CLAUDE.md:
+
+Giả sử có 4 RX MB (MB0–MB3), mỗi lần xử lý tối đa 2 frame, next_mb = 0, cả 4 MB đều FULL, Queue còn chỗ:
+1. Lần gọi đầu xử lý MB nào?
+2. next_mb nên là bao nhiêu để lần sau không bắt đầu lại MB0?
+3. Nếu MB0 và MB1 liên tục có frame mới, Round-Robin giúp giải quyết vấn đề gì?
+
+Chỉ nhắc lại tình huống thật ngắn rồi đặt câu hỏi cho tôi. Không đưa đáp án, không viết code, không tự chuyển sang nội dung khác. Sau khi tôi trả lời, hãy review câu trả lời, giải thích điểm đúng/sai rồi mới đặt câu hỏi tiếp theo. Chỉ code khi tôi đã hiểu và xác nhận muốn triển khai.
+
+Trong toàn bộ quá trình, phân biệt rõ kiến thức protocol chung, giả định minh họa và thông tin register đã xác minh cho S32K344. Không tự suy đoán register/bitfield; nếu cần thì yêu cầu đúng tài liệu RM để kiểm tra.
